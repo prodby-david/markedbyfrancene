@@ -7,25 +7,14 @@ import { EmptyState } from '../../../components/ui/EmptyState';
 import { Skeleton } from '../../../components/ui/Skeleton';
 import { RatingSummaryCard } from '../components/RatingSummaryCard';
 import { ReviewCard } from '../components/ReviewCard';
-import { ReviewServiceFilter } from '../components/ReviewServiceFilter';
-import { useReviewsFilter } from '../hooks/useReviewsFilter';
-import { useReviewsQuery } from '../hooks/useReviewsQuery';
+import { useReviewsBreakdown } from '../hooks/useReviewsBreakdown';
+import { useReviewsQuery } from '../../../hooks/useReviewsQuery';
 
 export function ReviewsPage() {
   const { data, isLoading, isError, refetch } = useReviewsQuery();
-  const reviews = data?.reviews ?? [];
   const summary = data?.summary ?? { average_rating: 0, total_count: 0 };
 
-  const {
-    serviceOptions,
-    selectedServiceId,
-    setSelectedServiceId,
-    sortOrder,
-    setSortOrder,
-    filteredReviews,
-    distribution,
-    resetFilters,
-  } = useReviewsFilter(reviews);
+  const { sortedReviews, distribution } = useReviewsBreakdown(data?.reviews);
 
   return (
     <div className="pb-20 pt-12 sm:pt-16">
@@ -42,7 +31,7 @@ export function ReviewsPage() {
                 Francene reservation and is moderated for authenticity.
               </p>
             </div>
-            <ButtonLink to="/book" variant="primary" size="md">
+            <ButtonLink to="/login" variant="primary" size="md">
               Reserve your session
             </ButtonLink>
           </div>
@@ -61,50 +50,40 @@ export function ReviewsPage() {
           </div>
         ) : isLoading ? (
           <div className="mt-10 space-y-6">
-            <Skeleton className="h-44 w-full" />
             <div className="grid grid-cols-1 gap-6 md:grid-cols-2">
               {Array.from({ length: 4 }, (_, index) => (
                 <Skeleton key={index} className="h-52 w-full" />
               ))}
             </div>
+            <Skeleton className="h-44 w-full" />
           </div>
         ) : (
           <>
-            <Reveal mountImmediate delay={0.08} className="mt-10">
-              <RatingSummaryCard summary={summary} distribution={distribution} />
-            </Reveal>
-
-            <div className="mt-8">
-              <ReviewServiceFilter
-                options={serviceOptions}
-                selectedServiceId={selectedServiceId}
-                onServiceChange={setSelectedServiceId}
-                sortOrder={sortOrder}
-                onSortOrderChange={setSortOrder}
-              />
-            </div>
-
-            {filteredReviews.length === 0 ? (
+            {sortedReviews.length === 0 ? (
               <div className="mt-10">
                 <EmptyState
-                  title="No reviews for this service yet"
-                  description="Switch back to all services to read verified studio testimonials."
-                  actionLabel="Show all reviews"
-                  onAction={resetFilters}
+                  title="No verified reviews yet"
+                  description="Verified client testimonials will appear here once completed sessions are reviewed."
                 />
               </div>
             ) : (
               <StaggerGroup
                 mountImmediate
-                delay={0.12}
+                delay={0.08}
                 className="mt-10 grid grid-cols-1 gap-6 md:grid-cols-2"
               >
-                {filteredReviews.map((review) => (
+                {sortedReviews.map((review) => (
                   <StaggerItem key={review.id}>
                     <ReviewCard review={review} />
                   </StaggerItem>
                 ))}
               </StaggerGroup>
+            )}
+
+            {summary.total_count > 0 && (
+              <Reveal delay={0.1} className="mt-12">
+                <RatingSummaryCard summary={summary} distribution={distribution} />
+              </Reveal>
             )}
           </>
         )}

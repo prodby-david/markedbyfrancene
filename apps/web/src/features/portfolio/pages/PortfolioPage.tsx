@@ -38,14 +38,16 @@ export function PortfolioPage() {
           </p>
         </div>
 
-        <div className="mt-8">
-          <PortfolioFilterBar
-            categories={categories}
-            activeCategory={activeCategory}
-            onCategoryChange={setActiveCategory}
-            totalCount={filteredItems.length}
-          />
-        </div>
+        {!isError && !isLoading && items.length > 0 && (
+          <div className="mt-8">
+            <PortfolioFilterBar
+              categories={categories}
+              activeCategory={activeCategory}
+              onCategoryChange={setActiveCategory}
+              totalCount={filteredItems.length}
+            />
+          </div>
+        )}
 
         {isError ? (
           <div className="mt-10">
@@ -64,11 +66,18 @@ export function PortfolioPage() {
               <Skeleton key={index} className="aspect-[4/5] w-full" />
             ))}
           </div>
+        ) : items.length === 0 ? (
+          <div className="mt-10">
+            <EmptyState
+              title="No portfolio looks yet"
+              description="Published bridal, debut, soft glam, and editorial portraits will appear here soon."
+            />
+          </div>
         ) : filteredItems.length === 0 ? (
           <div className="mt-10">
             <EmptyState
               title="No looks in this category yet"
-              description="Try viewing all categories to see published studio looks."
+              description="Try viewing all categories to see published makeup looks."
               actionLabel="Show all looks"
               onAction={resetCategory}
             />

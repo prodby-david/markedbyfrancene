@@ -10,7 +10,7 @@ export function RatingSummaryCard({
 }: RatingSummaryCardProps) {
   return (
     <section
-      aria-label="Aggregate studio rating summary"
+      aria-label="Aggregate artist rating summary"
       className="grid grid-cols-1 gap-8 rounded-md border border-border-warm bg-sand/55 p-6 sm:p-8 md:grid-cols-12 md:items-center"
     >
       <div className="md:col-span-5">

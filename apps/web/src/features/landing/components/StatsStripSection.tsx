@@ -1,29 +1,28 @@
-import { StaggerGroup } from '../../../components/motion/StaggerGroup';
-import { StaggerItem } from '../../../components/motion/StaggerItem';
 import { Container } from '../../../components/ui/Container';
-import { studioStats } from '../data/studioContent';
+import { artistStats } from '../data/landingContent';
 
 export function StatsStripSection() {
   return (
     <section
-      aria-label="Studio highlights"
-      className="border-b border-border-warm bg-cream py-6"
+      aria-label="Artist highlights"
+      className="border-b border-border-warm bg-sand py-7 sm:py-9"
     >
       <Container>
-        <StaggerGroup>
-          <dl className="grid grid-cols-1 gap-6 text-center sm:grid-cols-3">
-            {studioStats.map((stat) => (
-              <StaggerItem key={stat.label} className="flex flex-col items-center">
-                <dt className="order-2 mt-1 text-xs font-medium text-taupe sm:text-sm">
-                  {stat.label}
-                </dt>
-                <dd className="order-1 font-sans text-2xl font-bold tracking-tight text-espresso tabular-nums sm:text-3xl">
-                  {stat.value}
-                </dd>
-              </StaggerItem>
-            ))}
-          </dl>
-        </StaggerGroup>
+        <dl className="grid grid-cols-1 divide-y divide-border-warm text-center sm:grid-cols-3 sm:divide-x sm:divide-y-0">
+          {artistStats.map((stat) => (
+            <div
+              key={stat.label}
+              className="flex flex-col items-center py-4 first:pt-0 last:pb-0 sm:px-6 sm:py-0"
+            >
+              <dt className="order-2 mt-2 text-xs font-semibold uppercase tracking-[0.14em] text-taupe">
+                {stat.label}
+              </dt>
+              <dd className="order-1 font-display text-[clamp(2.5rem,4.5vw,3.5rem)] font-semibold leading-none tracking-[-0.02em] text-espresso tabular-nums">
+                {stat.value}
+              </dd>
+            </div>
+          ))}
+        </dl>
       </Container>
     </section>
   );

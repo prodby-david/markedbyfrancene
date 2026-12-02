@@ -9,7 +9,7 @@ import {
   formatDurationMinutes,
   formatPhpFromCentavos,
 } from '../../../lib/currency';
-import { useServicesQuery } from '../hooks/useServicesQuery';
+import { useServicesQuery } from '../../../hooks/useServicesQuery';
 
 export function ServicesPage() {
   const { data: services = [], isLoading, isError, refetch } = useServicesQuery();
@@ -81,11 +81,11 @@ export function ServicesPage() {
             )}
 
             <Reveal mountImmediate delay={0.16} className="mt-8 flex max-w-[504px] flex-col gap-3">
-              <ButtonLink to="/book" variant="primary" size="lg" fullWidth>
+              <ButtonLink to="/login" variant="primary" size="lg" fullWidth>
                 BOOK YOUR APPOINTMENT
               </ButtonLink>
               <ButtonLink
-                to="/#availability"
+                to="/availability"
                 variant="secondary"
                 size="lg"
                 fullWidth

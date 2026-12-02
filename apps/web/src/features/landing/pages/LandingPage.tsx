@@ -1,27 +1,29 @@
-import { AvailabilityAndLoveNotesSection } from '../components/AvailabilityAndLoveNotesSection';
+import { useReviewsQuery } from '../../../hooks/useReviewsQuery';
 import { BookingCtaSection } from '../components/BookingCtaSection';
 import { FaqAndContactSection } from '../components/FaqAndContactSection';
 import { FeaturedLooksSection } from '../components/FeaturedLooksSection';
-import { FeaturedServicesSection } from '../components/FeaturedServicesSection';
 import { HeroSection } from '../components/HeroSection';
 import { StatsStripSection } from '../components/StatsStripSection';
-import { StudioOverviewSection } from '../components/StudioOverviewSection';
-import { useLandingData } from '../hooks/useLandingData';
+import { BookingJourneySection } from '../components/BookingJourneySection';
+import { TestimonialsPreviewSection } from '../components/TestimonialsPreviewSection';
 
 export function LandingPage() {
-  const { topReviews, reviewsLoading } = useLandingData();
+  const { data, isLoading, isError, refetch } = useReviewsQuery();
 
   return (
     <>
       <HeroSection />
       <StatsStripSection />
-      <AvailabilityAndLoveNotesSection
-        reviews={topReviews}
-        isLoading={reviewsLoading}
+      <TestimonialsPreviewSection
+        reviews={data?.reviews ?? []}
+        isLoading={isLoading}
+        isError={isError}
+        onRetry={() => {
+          void refetch();
+        }}
       />
       <FeaturedLooksSection />
-      <FeaturedServicesSection />
-      <StudioOverviewSection />
+      <BookingJourneySection />
       <BookingCtaSection />
       <FaqAndContactSection />
     </>

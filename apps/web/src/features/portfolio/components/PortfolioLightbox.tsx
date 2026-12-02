@@ -1,13 +1,26 @@
 import { Camera, ChevronLeft, ChevronRight, X } from 'lucide-react';
 import { AnimatePresence, motion } from 'motion/react';
+import type { Variants } from 'motion/react';
 import { Badge } from '../../../components/ui/Badge';
 import { ButtonLink } from '../../../components/ui/Button';
 import {
   backdropVariants,
-  modalPanelVariants,
+  editorialEase,
+  editorialTransition,
   quickTransition,
 } from '../../../lib/motion';
 import type { PortfolioLightboxProps } from '../types/portfolioFeature.types';
+
+const modalPanelVariants: Variants = {
+  hidden: { opacity: 0, scale: 0.97, y: 10 },
+  visible: { opacity: 1, scale: 1, y: 0, transition: editorialTransition },
+  exit: {
+    opacity: 0,
+    scale: 0.97,
+    y: 10,
+    transition: { duration: 0.16, ease: editorialEase },
+  },
+};
 
 export function PortfolioLightbox({
   item,
@@ -77,7 +90,7 @@ export function PortfolioLightbox({
                       {item.title}
                     </p>
                     <p className="mt-2 text-xs text-taupe">
-                      Replace with studio photograph in public/images/
+                      Replace with portfolio photograph in public/images/
                     </p>
                   </motion.div>
                 )}
@@ -130,7 +143,7 @@ export function PortfolioLightbox({
               </div>
 
               <div className="mt-8 flex flex-col gap-2.5 border-t border-border-warm pt-6">
-                <ButtonLink to="/book" variant="primary" size="md" fullWidth>
+                <ButtonLink to="/login" variant="primary" size="md" fullWidth>
                   Book this style
                 </ButtonLink>
                 <ButtonLink to="/services" variant="secondary" size="md" fullWidth>

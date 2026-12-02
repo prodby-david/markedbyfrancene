@@ -5,7 +5,7 @@ export interface BookingStepItem {
   description: string;
 }
 
-export interface StudioStatItem {
+export interface ArtistStatItem {
   value: string;
   label: string;
 }
@@ -17,18 +17,6 @@ export interface ReferenceLookCard {
   imageUrl: string;
 }
 
-export interface ReferenceServiceItem {
-  number: string;
-  title: string;
-  description: string;
-}
-
-export interface BookingReminderSection {
-  heading: string;
-  paragraphs: readonly string[];
-  bullets?: readonly string[];
-}
-
 export interface FaqItem {
   id: string;
   number: string;
@@ -37,29 +25,9 @@ export interface FaqItem {
   bullets?: readonly string[];
 }
 
-export interface StudioContactInfo {
-  artistName: string;
-  roleTitle: string;
-  phoneDisplay: string;
-  phoneHref: string;
-  email: string;
-  location: string;
-}
-
-export interface AvailabilityDayCell {
-  isoDate: string;
-  dayNumber: number;
-  isCurrentMonth: boolean;
-  isPast: boolean;
-  isAvailable: boolean;
-}
-
-export interface AvailabilityAndLoveNotesSectionProps {
-  reviews: VerifiedReview[];
-  isLoading: boolean;
-}
-
 export interface TestimonialsPreviewSectionProps {
   reviews: VerifiedReview[];
   isLoading: boolean;
+  isError: boolean;
+  onRetry: () => void;
 }

@@ -7,7 +7,7 @@ import type { PortfolioCategoryFilter } from '../types/portfolioFeature.types';
 export function usePortfolioGallery(items: PortfolioItem[]) {
   const [activeCategory, setActiveCategory] =
     useState<PortfolioCategoryFilter>('All');
-  const [activeItemId, setActiveItemId] = useState<number | null>(null);
+  const [activeItemId, setActiveItemId] = useState<string | null>(null);
 
   const categories = useMemo<PortfolioCategoryFilter[]>(() => {
     const unique = Array.from(new Set(items.map((item) => item.category)));
