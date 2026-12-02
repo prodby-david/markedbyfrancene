@@ -1,22 +1,14 @@
 import type { ReactNode, RefObject } from 'react';
 
-export interface SignInValues {
-  email: string;
-  password: string;
-  remember: boolean;
-}
-
-export interface SignUpValues {
-  name: string;
-  email: string;
-  phone: string;
-  password: string;
-  password_confirmation: string;
-}
-
 export type FieldErrors<T extends object> = Partial<Record<keyof T, string>>;
 
-export type AuthFormStatus = 'idle' | 'submitting' | 'submitted';
+export type AuthFormStatus = 'idle' | 'submitting' | 'success' | 'error';
+
+export type AuthSubmitHandler<T extends object> = (values: T) => Promise<void>;
+
+export interface UseAuthFormOptions {
+  resetOnSuccess?: boolean;
+}
 
 export interface FormErrorItem {
   fieldId: string;
@@ -57,8 +49,4 @@ export interface AuthSubmitButtonProps {
   isSubmitting: boolean;
   idleLabel: string;
   submittingLabel: string;
-}
-
-export interface AuthStatusNoticeProps {
-  message: string;
 }

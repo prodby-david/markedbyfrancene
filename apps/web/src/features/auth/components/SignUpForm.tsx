@@ -1,8 +1,17 @@
+import { useQueryClient } from '@tanstack/react-query';
+import { useCallback } from 'react';
+import { useLocation, useNavigate } from 'react-router';
+import { registerClient } from '../../../api/auth.api';
+import { syncAuthSession } from '../../../api/queryClient';
 import { TextField } from '../../../components/ui/TextField';
+import { notifySuccess } from '../../../lib/toast';
+import { resolvePostAuthRedirect } from '../../../routes/routeRedirect';
+import type { SignUpValues } from '../../../types/api.types';
 import { useAuthForm } from '../hooks/useAuthForm';
-import type { FormErrorItem, SignUpValues } from '../types/auth.types';
-import { validateSignUp } from '../utils/authValidation';
-import { AuthStatusNotice } from './AuthStatusNotice';
+import {
+  buildErrorSummaryItems,
+  validateSignUp,
+} from '../utils/authValidation';
 import { AuthSubmitButton } from './AuthSubmitButton';
 import { FormErrorSummary } from './FormErrorSummary';
 import { PasswordField } from './PasswordField';
@@ -15,7 +24,40 @@ const INITIAL_SIGN_UP_VALUES: SignUpValues = {
   password_confirmation: '',
 };
 
+const SIGN_UP_ERROR_FIELDS: ReadonlyArray<readonly [keyof SignUpValues, string]> = [
+  ['name', 'signup-name'],
+  ['email', 'signup-email'],
+  ['phone', 'signup-phone'],
+  ['password', 'signup-password'],
+  ['password_confirmation', 'signup-password-confirmation'],
+];
+
+const SIGN_UP_FIELD_KEYS: ReadonlyArray<keyof SignUpValues> =
+  SIGN_UP_ERROR_FIELDS.map(([field]) => field);
+
+const SIGN_UP_FORM_OPTIONS = { resetOnSuccess: true } as const;
+
 export function SignUpForm() {
+  const navigate = useNavigate();
+  const location = useLocation();
+  const queryClient = useQueryClient();
+
+  const handleSignUpSubmit = useCallback(
+    async (formValues: SignUpValues): Promise<void> => {
+      const user = await registerClient(formValues);
+      syncAuthSession(queryClient, user);
+      notifySuccess(
+        'Account created',
+        'Check your email for a verification link before booking.',
+      );
+      void navigate(
+        resolvePostAuthRedirect(location.state, user.role, '/bookings'),
+        { replace: true },
+      );
+    },
+    [location.state, navigate, queryClient],
+  );
+
   const {
     values,
     errors,
@@ -25,24 +67,17 @@ export function SignUpForm() {
     setFieldValue,
     handleBlur,
     handleSubmit,
-  } = useAuthForm(INITIAL_SIGN_UP_VALUES, validateSignUp);
+  } = useAuthForm(
+    INITIAL_SIGN_UP_VALUES,
+    validateSignUp,
+    handleSignUpSubmit,
+    SIGN_UP_FIELD_KEYS,
+    SIGN_UP_FORM_OPTIONS,
+  );
 
   const isSubmitting = status === 'submitting';
-
-  const summaryItems: FormErrorItem[] = submitAttempted
-    ? ([
-        errors.name && { fieldId: 'signup-name', message: errors.name },
-        errors.email && { fieldId: 'signup-email', message: errors.email },
-        errors.phone && { fieldId: 'signup-phone', message: errors.phone },
-        errors.password && {
-          fieldId: 'signup-password',
-          message: errors.password,
-        },
-        errors.password_confirmation && {
-          fieldId: 'signup-password-confirmation',
-          message: errors.password_confirmation,
-        },
-      ].filter(Boolean) as FormErrorItem[])
+  const summaryItems = submitAttempted
+    ? buildErrorSummaryItems(errors, SIGN_UP_ERROR_FIELDS)
     : [];
 
   return (
@@ -132,10 +167,6 @@ export function SignUpForm() {
       <p className="text-xs leading-relaxed text-taupe">
         We&apos;ll email you a link to verify your address before you can book.
       </p>
-
-      {status === 'submitted' && (
-        <AuthStatusNotice message="Registration isn't connected yet. Your details were not sent." />
-      )}
     </form>
   );
 }

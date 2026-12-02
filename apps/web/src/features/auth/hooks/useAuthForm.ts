@@ -1,17 +1,20 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { FormEvent } from 'react';
-import type { AuthFormStatus, FieldErrors } from '../types/auth.types';
-
-// shortcut: no API yet; replace with the login/register mutation once auth endpoints exist.
-function submitPlaceholder(): Promise<void> {
-  return new Promise((resolve) => {
-    window.setTimeout(resolve, 700);
-  });
-}
+import { notifyError } from '../../../lib/toast';
+import type {
+  AuthFormStatus,
+  AuthSubmitHandler,
+  FieldErrors,
+  UseAuthFormOptions,
+} from '../types/auth.types';
+import { extractAuthApiError } from '../utils/authValidation';
 
 export function useAuthForm<T extends object>(
   initialValues: T,
   validate: (values: T) => FieldErrors<T>,
+  onSubmit: AuthSubmitHandler<T>,
+  fieldKeys: ReadonlyArray<keyof T>,
+  options?: UseAuthFormOptions,
 ) {
   const [values, setValues] = useState<T>(initialValues);
   const [touched, setTouched] = useState<Partial<Record<keyof T, boolean>>>({});
@@ -20,6 +23,7 @@ export function useAuthForm<T extends object>(
   const [status, setStatus] = useState<AuthFormStatus>('idle');
   const errorSummaryRef = useRef<HTMLDivElement | null>(null);
   const isMountedRef = useRef(true);
+  const resetOnSuccess = Boolean(options?.resetOnSuccess);
 
   useEffect(() => {
     isMountedRef.current = true;
@@ -30,29 +34,29 @@ export function useAuthForm<T extends object>(
 
   const setFieldValue = useCallback(
     <K extends keyof T>(field: K, value: T[K]) => {
-      setValues((prev) => {
-        const next = { ...prev, [field]: value };
-        if (submitAttempted) {
-          setErrors(validate(next));
-        } else if (touched[field]) {
-          const nextErrors = validate(next);
-          setErrors((prevErrors) => {
-            const updated: FieldErrors<T> = { ...prevErrors };
-            for (const key of Object.keys(touched) as Array<keyof T>) {
-              if (touched[key]) {
-                updated[key] = nextErrors[key];
-              }
+      const next = { ...values, [field]: value };
+      setValues(next);
+
+      if (submitAttempted) {
+        setErrors(validate(next));
+      } else if (touched[field]) {
+        const nextErrors = validate(next);
+        setErrors((prevErrors) => {
+          const updated: FieldErrors<T> = { ...prevErrors };
+          for (const key of Object.keys(touched) as Array<keyof T>) {
+            if (touched[key]) {
+              updated[key] = nextErrors[key];
             }
-            return updated;
-          });
-        }
-        return next;
-      });
-      if (status === 'submitted') {
+          }
+          return updated;
+        });
+      }
+
+      if (status !== 'idle') {
         setStatus('idle');
       }
     },
-    [status, submitAttempted, touched, validate],
+    [status, submitAttempted, touched, validate, values],
   );
 
   const handleBlur = useCallback(
@@ -78,8 +82,7 @@ export function useAuthForm<T extends object>(
       const nextErrors = validate(values);
       setErrors(nextErrors);
 
-      const hasErrors = Object.values(nextErrors).some(Boolean);
-      if (hasErrors) {
+      if (Object.values(nextErrors).some(Boolean)) {
         setStatus('idle');
         window.requestAnimationFrame(() => {
           errorSummaryRef.current?.focus();
@@ -88,12 +91,49 @@ export function useAuthForm<T extends object>(
       }
 
       setStatus('submitting');
-      await submitPlaceholder();
-      if (isMountedRef.current) {
-        setStatus('submitted');
+      try {
+        await onSubmit(values);
+        if (!isMountedRef.current) {
+          return;
+        }
+        if (resetOnSuccess) {
+          setValues(initialValues);
+          setTouched({});
+          setErrors({});
+          setSubmitAttempted(false);
+        }
+        setStatus('success');
+      } catch (error) {
+        const { message, fieldErrors } = extractAuthApiError<T>(
+          error,
+          fieldKeys,
+        );
+        if (!isMountedRef.current) {
+          return;
+        }
+        const hasFieldErrors = Object.values(fieldErrors).some(Boolean);
+        if (hasFieldErrors) {
+          setErrors((prevErrors) => ({
+            ...prevErrors,
+            ...fieldErrors,
+          }));
+          window.requestAnimationFrame(() => {
+            errorSummaryRef.current?.focus();
+          });
+        }
+        notifyError('Unable to continue', message);
+        setStatus('error');
       }
     },
-    [status, validate, values],
+    [
+      fieldKeys,
+      initialValues,
+      onSubmit,
+      resetOnSuccess,
+      status,
+      validate,
+      values,
+    ],
   );
 
   return {

@@ -1,13 +1,30 @@
-import type {
-  FieldErrors,
-  SignInValues,
-  SignUpValues,
-} from '../types/auth.types';
+import { getApiErrorMessage, getApiFieldErrors } from '../../../api/errors';
+import { validateFullName, validatePhMobile } from '../../../lib/validation';
+import type { SignInValues, SignUpValues } from '../../../types/api.types';
+import type { FieldErrors, FormErrorItem } from '../types/auth.types';
 
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-const PH_MOBILE_PATTERN = /^(\+63|0)9\d{9}$/;
 const MIN_PASSWORD_LENGTH = 8;
-const MAX_NAME_LENGTH = 255;
+
+const AUTH_STATUS_MESSAGES: Record<number, string> = {
+  401: 'Invalid email or password.',
+  404: 'This authentication service is currently unavailable. Please try again later.',
+  419: 'Your session expired. Refresh the page and try again.',
+};
+
+export function extractAuthApiError<T extends object>(
+  error: unknown,
+  allowedFields: ReadonlyArray<keyof T>,
+): { message: string; fieldErrors: FieldErrors<T> } {
+  return {
+    message: getApiErrorMessage(
+      error,
+      'Something went wrong while submitting your request. Please try again.',
+      { statusMessages: AUTH_STATUS_MESSAGES, includeFieldError: false },
+    ),
+    fieldErrors: getApiFieldErrors(error, allowedFields),
+  };
+}
 
 function validateEmail(email: string): string | undefined {
   const trimmed = email.trim();
@@ -20,15 +37,18 @@ function validateEmail(email: string): string | undefined {
   return undefined;
 }
 
-function validatePhone(phone: string): string | undefined {
-  const normalized = phone.replace(/[\s-]/g, '');
-  if (!normalized) {
-    return 'Enter a mobile number like 0917 123 4567.';
+export function buildErrorSummaryItems<T extends object>(
+  errors: FieldErrors<T>,
+  fieldIds: ReadonlyArray<readonly [keyof T, string]>,
+): FormErrorItem[] {
+  const items: FormErrorItem[] = [];
+  for (const [field, fieldId] of fieldIds) {
+    const message = errors[field];
+    if (message) {
+      items.push({ fieldId, message });
+    }
   }
-  if (!PH_MOBILE_PATTERN.test(normalized)) {
-    return 'Enter a mobile number like 0917 123 4567.';
-  }
-  return undefined;
+  return items;
 }
 
 export function validateSignIn(
@@ -53,11 +73,9 @@ export function validateSignUp(
 ): FieldErrors<SignUpValues> {
   const errors: FieldErrors<SignUpValues> = {};
 
-  const trimmedName = values.name.trim();
-  if (!trimmedName) {
-    errors.name = 'Enter your full name.';
-  } else if (trimmedName.length > MAX_NAME_LENGTH) {
-    errors.name = `Full name must be ${MAX_NAME_LENGTH} characters or fewer.`;
+  const nameError = validateFullName(values.name);
+  if (nameError) {
+    errors.name = nameError;
   }
 
   const emailError = validateEmail(values.email);
@@ -65,7 +83,7 @@ export function validateSignUp(
     errors.email = emailError;
   }
 
-  const phoneError = validatePhone(values.phone);
+  const phoneError = validatePhMobile(values.phone);
   if (phoneError) {
     errors.phone = phoneError;
   }
