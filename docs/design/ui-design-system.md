@@ -2,7 +2,7 @@
 
 ## Aesthetic Direction
 
-**Warm Editorial Luxury Studio** — tailored for bridal, event, and editorial beauty bookings. Visual hierarchy pairs calm, high-contrast typography with soft neutral surfaces, warm rose-blush accents, and crisp photography framing so portfolio imagery and the reservation flow remain the focal point.
+**Warm Editorial Beauty Artistry** — tailored for home-service bridal, event, and editorial beauty bookings. Visual hierarchy pairs calm, high-contrast typography with soft neutral surfaces, warm rose-blush accents, and crisp photography framing so portfolio imagery and the reservation flow remain the focal point.
 
 ## Tailwind CSS v4 Token Architecture
 

@@ -2,16 +2,14 @@
 
 ## Inputs
 
-- `date`: Studio local date (`YYYY-MM-DD` in `Asia/Manila`).
+- `date`: Local date (`YYYY-MM-DD` in `Asia/Manila`).
 - `service`: Active `services` row providing `duration_minutes`.
 - `addons`: Selected active `service_addons` with quantities contributing `sum(extra_minutes * quantity)`.
-- `venue_type`: `'studio'` or `'on_location'`.
-- Studio configuration constants:
+- Scheduling configuration constants:
   - `slot_step_minutes` (for example, `30` minutes)
   - `min_notice_hours` (for example, `24` hours)
   - `max_horizon_days` (for example, `180` days)
-  - `studio_buffer_before_minutes` / `studio_buffer_after_minutes` (for example, `15` / `15`)
-  - `on_location_buffer_before_minutes` / `on_location_buffer_after_minutes` (for example, `45` / `45` for travel)
+  - `travel_buffer_before_minutes` / `travel_buffer_after_minutes` (for example, `45` / `45` for home-service transit, setup, and sanitation)
 
 ## Step-by-Step Computation
 
@@ -23,7 +21,7 @@
    - Otherwise, query active `availability_rules` matching `day_of_week(date)` in `Asia/Manila`.
 3. **Compute Total Session and Occupied Lengths:**
    - `session_minutes = service.duration_minutes + sum(addon.extra_minutes * quantity)`
-   - Select `(buffer_before, buffer_after)` based on `venue_type`.
+   - Apply `(travel_buffer_before_minutes, travel_buffer_after_minutes)` uniformly to every home-service appointment.
 4. **Query Conflicting Occupied Windows:**
    - Convert working window day boundaries `[date 00:00:00 PHT, date 23:59:59 PHT]` (expanded by buffer bounds) to UTC.
    - Fetch all `bookings` rows where `status IN ('pending_deposit', 'pending_verification', 'confirmed')` and `occupied_end_at > day_start_utc` and `occupied_start_at < day_end_utc`.

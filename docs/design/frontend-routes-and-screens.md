@@ -7,16 +7,16 @@
 | `/` | Public | Editorial landing page, availability preview, top testimonials, featured looks, and booking overview |
 | `/services` | Public | Service menu listing every active package with base rate, duration, and deposit, plus booking and availability CTAs |
 | `/portfolio` | Public | Category-filtered makeup lookbook gallery with high-res image modal |
-| `/reviews` | Public | Verified client testimonials and aggregate studio rating |
+| `/reviews` | Public | Verified client testimonials and aggregate artist rating |
 | `/login` | Guest Only | Email/password sign-in via Sanctum SPA cookie flow |
 | `/register` | Guest Only | Client account registration |
 | `/forgot-password` | Guest Only | Request password reset email |
 | `/reset-password` | Guest Only | Complete password reset using email token |
-| `/book` | Verified Client | Multi-step reservation builder (Service -> Add-ons & Venue -> Date & Slot -> Review & Hold) |
+| `/book` | Verified Client | Multi-step reservation builder (Service -> Location & Add-ons -> Date & Slot -> Review & Hold) |
 | `/bookings` | Verified Client | Client booking list filtered by Upcoming, Pending Action, and Past/Cancelled |
 | `/bookings/:id` | Verified Client | Booking detail view, hold countdown, deposit upload, inspo attachments, reschedule/cancel, review form |
 | `/profile` | Authenticated | Account name, phone update, and verification resend trigger |
-| `/admin` | Admin (`role=admin`) | Studio overview (pending verifications count, today's schedule, upcoming bookings) |
+| `/admin` | Admin (`role=admin`) | Artist desk overview (pending verifications count, today's schedule, upcoming bookings) |
 | `/admin/bookings` | Admin (`role=admin`) | Full reservation ledger and deposit receipt verification drawer |
 | `/admin/services` | Admin (`role=admin`) | Service and add-on CRUD, pricing, and activation toggles |
 | `/admin/schedule` | Admin (`role=admin`) | Weekly recurring hours editor and date blackout/override calendar |

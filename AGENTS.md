@@ -32,7 +32,7 @@ Makeup Reservation web application organized as a two-app monorepo:
 - Never use floating-point types (`float`/`double`) for currency; represent PHP money amounts in integer centavos.
 - Never bypass PostgreSQL transactions or slot-locking constraints when creating, rescheduling, uploading receipts for, or expiring bookings.
 - Never rely on client-calculated prices, booking totals, or slot availability checks as authoritative; always compute and enforce them server-side.
-- Persist booking timestamps in UTC (`timestamptz`) and format studio schedules explicitly in `Asia/Manila`.
+- Persist booking timestamps in UTC (`timestamptz`) and format booking schedules explicitly in `Asia/Manila`.
 
 ### Git & Operational Safety
 - Never run destructive database resets (`migrate:fresh`, `db:wipe`), `git reset --hard`, `git push --force`, or `--no-verify` unless explicitly instructed.
@@ -58,11 +58,11 @@ Makeup Reservation web application organized as a two-app monorepo:
 - `[Customize: confirm commit convention (Conventional Commits via .agents/skills/commit)]`
 
 ### Domain Policy Defaults (Template)
-- Studio timezone: `Asia/Manila` (`UTC+8`); Currency: `PHP` (integer centavos).
+- Service timezone: `Asia/Manila` (`UTC+8`); Currency: `PHP` (integer centavos).
 - `[Customize: hold expiration duration for pending_deposit bookings (default spec: 2 hours)]`
 - `[Customize: minimum booking lead time (default spec: 24 hours) and max future horizon (default spec: 180 days)]`
 - `[Customize: client cancellation & reschedule cutoff window (default spec: 48 hours) and max reschedule limit]`
-- `[Customize: studio vs. on-location prep/travel buffer minutes]`
+- `[Customize: home-service prep and travel buffer minutes before and after sessions]`
 
 ### Error Handling & API Responses
 - Return explicit HTTP status codes: `401` (unauthenticated), `403` (forbidden), `404` (missing resource), `409` (slot lock or state transition conflict), `422` (validation/business rule violation).

@@ -6,7 +6,7 @@
 | :--- | :--- | :--- |
 | Guest Visitor | Unauthenticated | Browse portfolio looks, services, pricing, and verified testimonials. |
 | Registered Client | Authenticated (`role = client`) | Reserve time slots, upload deposit proof, attach inspiration photos, reschedule/cancel, and submit reviews. |
-| Studio Admin (Francene) | Authenticated (`role = admin`) | Manage catalog, availability, deposit verification, appointment outcomes, portfolio, and review visibility. |
+| Artist / Admin (Francene) | Authenticated (`role = admin`) | Solo makeup artist and platform administrator managing catalog, availability, deposit verification, appointment outcomes, portfolio, and review visibility. |
 | Queue Worker and Scheduler | Internal system process | Expire unpaid slot holds, dispatch queued emails, and schedule appointment reminders. |
 
 ## Detailed Role Boundaries
@@ -20,13 +20,13 @@
 ### Registered Client
 
 - Manages own account profile and authentication session.
-- Inspects open appointment slots for a selected service, add-ons, and venue type.
+- Inspects open appointment slots for a selected service and add-ons.
 - Creates bookings, uploads deposit proof receipts, and attaches optional makeup inspiration images.
 - Cancels or reschedules own bookings when permitted by status and cutoff rules.
 - Submits one review per `completed` booking.
 - Cannot inspect other clients' bookings, receipts, or inspiration images.
 
-### Studio Admin (Francene)
+### Artist / Admin (Francene)
 
 - Full operational control over services, add-ons, weekly working hours, blackout dates, and date overrides.
 - Reviews `pending_verification` bookings and inspects private deposit receipts via short-lived signed URLs.

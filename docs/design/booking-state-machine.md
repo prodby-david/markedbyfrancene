@@ -5,7 +5,7 @@
 | Status | Holds Slot? | Terminal? | Description |
 | :--- | :--- | :--- | :--- |
 | `pending_deposit` | Yes | No | Reservation submitted; slot temporarily locked until `hold_expires_at` while awaiting receipt upload. |
-| `pending_verification` | Yes | No | Client uploaded deposit proof; slot remains locked pending Studio Admin verification. |
+| `pending_verification` | Yes | No | Client uploaded deposit proof; slot remains locked pending Artist (Admin) verification. |
 | `confirmed` | Yes | No | Deposit approved by Admin; appointment is scheduled and eligible for reminders. |
 | `completed` | No (past) | Yes | Service fulfilled; unlocks client eligibility to submit a verified review. |
 | `cancelled_by_client` | No | Yes | Cancelled by client within allowed rules; occupied slot released immediately. |

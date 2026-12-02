@@ -12,7 +12,7 @@ sequenceDiagram
     participant API as apps/api
     participant S3 as Private S3
     participant DB as PostgreSQL
-    participant Admin as Studio Admin Browser
+    participant Admin as Artist (Admin) Browser
     participant Queue as Queue Worker
 
     Client->>API: POST /api/bookings/{id}/deposit-proof/presign

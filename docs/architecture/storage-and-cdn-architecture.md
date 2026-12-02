@@ -37,7 +37,7 @@ sequenceDiagram
 
 ## Public Portfolio Media and CDN Caching
 
-1. Studio Admin uploads a portfolio image (`JPEG`, `PNG`, or `WEBP`), which `apps/api` validates and stores under an immutable UUID key (`public/portfolio/{uuid}.{ext}`).
+1. Artist (Admin) uploads a portfolio image (`JPEG`, `PNG`, or `WEBP`), which `apps/api` validates and stores under an immutable UUID key (`public/portfolio/{uuid}.{ext}`).
 2. Because every new or replaced image receives a brand-new UUID key, the CDN edge caches each image with `max-age=31536000, immutable` without stale cache invalidation headaches.
 3. Updating a lookbook photo writes a new object key, updates the database URL reference, and deletes the superseded S3 object asynchronously.
 4. S3 bucket policies block all `s3:GetObject` public access on `private/*` prefixes; only IAM credentials held by `apps/api` can mint presigned URLs.

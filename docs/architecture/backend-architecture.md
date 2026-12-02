@@ -11,7 +11,7 @@
 ```text
 apps/api/app/
 ├── Console/Commands/       # Scheduled commands (expire holds, queue reminders)
-├── Enums/                  # PHP BackedEnums (BookingStatus, VenueType, UserRole, ProofStatus)
+├── Enums/                  # PHP BackedEnums (BookingStatus, UserRole, ProofStatus)
 ├── Http/
 │   ├── Controllers/Api/    # Thin HTTP controllers (client + admin namespaces)
 │   ├── Requests/           # FormRequest validation and input normalization

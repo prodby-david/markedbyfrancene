@@ -28,7 +28,7 @@ apps/web/src/
 ├── components/            # Shared UI primitives (Button, Badge, Modal, FormField)
 ├── routes/                # Route tree, ProtectedRoute, AdminRoute
 ├── lib/                   # Currency (PHP centavos -> formatted PHP) & Asia/Manila formatters
-├── index.css              # @import "tailwindcss"; and @theme studio tokens
+├── index.css              # @import "tailwindcss"; and @theme brand tokens
 └── main.tsx               # QueryClientProvider, RouterProvider, Auth bootstrap
 ```
 
@@ -40,7 +40,7 @@ apps/web/src/
 | Active Services & Add-Ons | `['catalog', 'services']` | `5 minutes` | Admin service/add-on mutations |
 | Public Portfolio | `['portfolio', filters]` | `5 minutes` | Admin portfolio publish/edit/delete |
 | Public Reviews | `['reviews', filters]` | `2 minutes` | Client review submission, admin moderation |
-| Dynamic Open Slots | `['availability', date, serviceId, addonIds, venue]` | `0 ms` (always refetch on mount/focus) | Booking creation, cancel, reschedule, admin schedule edit |
+| Dynamic Open Slots | `['availability', 'slots', { date, service_id, addon_ids }]` | `0 ms` (always refetch on mount/focus) | Booking creation, cancel, reschedule, admin schedule edit |
 | Client Bookings | `['bookings', 'mine', filters]` | `30 seconds` | Booking create, deposit upload, cancel, reschedule |
 | Admin Verification Queue | `['admin', 'bookings', filters]` | `15 seconds` | Approve, decline, re-upload request, mark outcome |
 

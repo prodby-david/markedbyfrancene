@@ -2,14 +2,14 @@
 
 ## Scope
 
-Covers verified client review submission tied to completed reservations, Studio Admin moderation, and public display on the marketing/service pages.
+Covers verified client review submission tied to completed reservations, Artist (Admin) moderation, and public display on the marketing/service pages.
 
 ## Requirements
 
 - **FR-REV-01 — Verified Review Eligibility:** Only the owning client of a booking whose status is `completed` can submit a review for that booking.
 - **FR-REV-02 — Single Review Per Booking:** A booking can have at most one associated review (`unique(booking_id)`). Clients may edit their review before moderation lock if permitted, or submit once cleanly.
 - **FR-REV-03 — Rating and Commentary Validation:** Reviews require an integer rating from `1` to `5`, a text comment bounded by length limits, and capture the associated `service_id` for per-service filtering.
-- **FR-REV-04 — Admin Moderation:** Newly submitted reviews default to pending/hidden or require moderation visibility control (`is_published` / `status`), allowing the Studio Admin to approve for public display or hide inappropriate content without deleting audit history.
+- **FR-REV-04 — Admin Moderation:** Newly submitted reviews default to pending/hidden or require moderation visibility control (`is_published` / `status`), allowing the Artist (Admin) to approve for public display or hide inappropriate content without deleting audit history.
 - **FR-REV-05 — Public Testimonials Listing:** Guests and clients can view published reviews alongside reviewer first name/initial, service name, star rating, comment, and aggregate average rating/count.
 
 ## Acceptance Criteria

@@ -7,7 +7,7 @@
 ```mermaid
 flowchart TB
     Client["Client Browser (SPA)"]
-    Admin["Studio Admin Browser (SPA)"]
+    Admin["Artist / Admin Browser (SPA)"]
     WebHost["Static / Edge SPA Host (apps/web)"]
     API["Laravel 13 JSON API (apps/api)"]
     Worker["Laravel Queue Worker and Scheduler"]

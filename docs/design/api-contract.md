@@ -5,7 +5,7 @@
 - **Base Prefix:** `/api` (plus `/sanctum/csrf-cookie` at root for CSRF cookie initialization).
 - **Content Negotiation:** Clients send `Accept: application/json` and `Content-Type: application/json`.
 - **Money Format:** All monetary fields end in `_centavos` and return integers (for example, `250000` represents `PHP 2,500.00`).
-- **Timestamps:** Request and response instant timestamps use ISO-8601 UTC strings (for example, `2026-12-05T02:00:00Z`), while date-based slot query params (`date=2026-12-05`) represent `Asia/Manila` studio dates.
+- **Timestamps:** Request and response instant timestamps use ISO-8601 UTC strings (for example, `2026-12-05T02:00:00Z`), while date-based slot query params (`date=2026-12-05`) represent `Asia/Manila` local dates.
 - **Standard Error Payload:**
   - `401 Unauthenticated` / `403 Forbidden` / `404 Not Found` / `409 Conflict` / `422 Unprocessable Content`:
   ```json
@@ -40,7 +40,7 @@
 | :--- | :--- | :--- | :--- |
 | `GET` | `/api/services` | Public | List active services and nested active add-ons |
 | `GET` | `/api/services/{slug}` | Public | Retrieve single service details and add-ons |
-| `GET` | `/api/availability/slots` | Public | Compute open `Asia/Manila` slots for `date`, `service_id`, `addon_ids[]`, `venue_type` |
+| `GET` | `/api/availability/slots` | Public | Compute open `Asia/Manila` slots for `date`, `service_id`, `addon_ids[]` |
 | `GET` | `/api/portfolio` | Public | List published portfolio items (filterable by `category`, `service_id`) |
 | `GET` | `/api/reviews` | Public | List published verified client reviews and aggregate summary |
 
@@ -61,11 +61,11 @@
 | `DELETE` | `/api/bookings/{booking}/inspo/{media}` | Owner | Detach and remove client inspo image |
 | `POST` | `/api/bookings/{booking}/review` | Owner | Submit verified review for a `completed` booking |
 
-### Studio Admin Endpoints (`/api/admin/*`, `role = admin`)
+### Artist (Admin) Endpoints (`/api/admin/*`, `role = admin`)
 
 | Method | Path | Purpose |
 | :--- | :--- | :--- |
-| `GET` | `/api/admin/bookings` | Search and filter all studio reservations |
+| `GET` | `/api/admin/bookings` | Search and filter all client reservations |
 | `POST` | `/api/admin/bookings/{booking}/deposit/approve` | Approve receipt and confirm booking (`confirmed`) |
 | `POST` | `/api/admin/bookings/{booking}/deposit/request-reupload` | Reject proof with reason and return to `pending_deposit` |
 | `POST` | `/api/admin/bookings/{booking}/decline` | Decline/cancel booking with reason (`declined_by_admin`) |
