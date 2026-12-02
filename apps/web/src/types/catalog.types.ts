@@ -5,8 +5,8 @@ export type ServiceCategory =
   | 'Editorial';
 
 export interface ServiceAddon {
-  id: number;
-  service_id: number | null;
+  id: string;
+  service_id: string | null;
   name: string;
   description: string | null;
   price_centavos: number;
@@ -16,7 +16,7 @@ export interface ServiceAddon {
 }
 
 export interface Service {
-  id: number;
+  id: string;
   name: string;
   slug: string;
   category: ServiceCategory;
@@ -24,17 +24,14 @@ export interface Service {
   duration_minutes: number;
   base_price_centavos: number;
   deposit_centavos: number;
-  allows_studio: boolean;
-  allows_on_location: boolean;
-  on_location_fee_centavos: number;
   is_active: boolean;
   sort_order: number;
   addons: ServiceAddon[];
 }
 
 export interface PortfolioItem {
-  id: number;
-  service_id: number | null;
+  id: string;
+  service_id: string | null;
   service_name: string | null;
   title: string;
   category: ServiceCategory;
@@ -45,9 +42,9 @@ export interface PortfolioItem {
 }
 
 export interface VerifiedReview {
-  id: number;
-  booking_id: number;
-  service_id: number;
+  id: string;
+  booking_id: string;
+  service_id: string;
   service_name: string;
   reviewer_name: string;
   rating: number;
@@ -68,9 +65,29 @@ export interface PublicReviewsPayload {
 
 export interface PortfolioQueryFilters {
   category?: ServiceCategory | 'All';
-  service_id?: number;
+  service_id?: string;
 }
 
 export interface ReviewsQueryFilters {
-  service_id?: number;
+  service_id?: string;
+}
+
+export interface AvailabilitySlot {
+  start_at_manila: string;
+  start_at_utc: string;
+  end_at_manila?: string;
+  end_at_utc?: string;
+}
+
+export interface AvailabilitySlotsParams {
+  date: string;
+  service_id: string;
+  addon_ids?: string[];
+}
+
+export interface AvailabilityDayCell {
+  isoDate: string;
+  dayNumber: number;
+  isCurrentMonth: boolean;
+  isSelectable: boolean;
 }

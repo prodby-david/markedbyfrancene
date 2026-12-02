@@ -32,3 +32,27 @@ export function formatDurationMinutes(minutes: number): string {
   const hourLabel = hours === 1 ? '1 hr' : `${hours} hrs`;
   return `${hourLabel} ${mins} min`;
 }
+
+export function formatPesoInputFromCentavos(centavos: number): string {
+  const safe = Math.max(0, Math.trunc(centavos));
+  const pesos = Math.floor(safe / 100);
+  const remainder = safe % 100;
+  if (remainder === 0) {
+    return String(pesos);
+  }
+  return `${pesos}.${String(remainder).padStart(2, '0')}`;
+}
+
+export function parsePesosToCentavos(raw: string): number | null {
+  const normalized = raw.replaceAll(',', '').trim();
+  if (!/^\d+(\.\d{1,2})?$/.test(normalized)) {
+    return null;
+  }
+  const [pesoPart, centPart = ''] = normalized.split('.');
+  const pesos = Number.parseInt(pesoPart, 10);
+  const cents = Number.parseInt(centPart.padEnd(2, '0'), 10);
+  if (Number.isNaN(pesos) || Number.isNaN(cents)) {
+    return null;
+  }
+  return pesos * 100 + cents;
+}

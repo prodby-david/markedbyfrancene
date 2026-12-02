@@ -8,25 +8,12 @@ export function StaggerGroup({
   delay = 0,
   mountImmediate = false,
 }: StaggerGroupProps) {
-  if (mountImmediate) {
-    return (
-      <motion.div
-        initial="hidden"
-        animate="visible"
-        custom={delay}
-        variants={staggerContainerVariants}
-        className={className}
-      >
-        {children}
-      </motion.div>
-    );
-  }
-
   return (
     <motion.div
       initial="hidden"
-      whileInView="visible"
-      viewport={defaultViewport}
+      animate={mountImmediate ? 'visible' : undefined}
+      whileInView={mountImmediate ? undefined : 'visible'}
+      viewport={mountImmediate ? undefined : defaultViewport}
       custom={delay}
       variants={staggerContainerVariants}
       className={className}

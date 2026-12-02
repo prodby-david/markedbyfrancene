@@ -22,8 +22,19 @@
     background-color: var(--color-cream);
     color: var(--color-espresso);
     font-family: var(--font-sans);
+    caret-color: var(--color-rosewood);
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
+    scrollbar-color: var(--color-border-warm) var(--color-cream);
+  }
+
+  ::selection {
+    background-color: var(--color-blush-100);
+    color: var(--color-espresso);
+  }
+
+  a {
+    text-underline-offset: 0.22em;
   }
 
   h1,
@@ -31,8 +42,16 @@
   h3,
   h4 {
     font-family: var(--font-display);
+    font-optical-sizing: auto;
+    text-wrap: balance;
     overflow-wrap: break-word;
     min-width: 0;
+  }
+
+  p,
+  li,
+  blockquote {
+    text-wrap: pretty;
   }
 
   :is(a, button, input, select, textarea, [tabindex]):focus-visible {
@@ -42,12 +61,14 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+
   *,
   *::before,
   *::after {
     animation-duration: 0.01ms !important;
     animation-iteration-count: 1 !important;
-    transition-duration: 0.01ms !important;
-    scroll-behavior: auto !important;
   }
 }

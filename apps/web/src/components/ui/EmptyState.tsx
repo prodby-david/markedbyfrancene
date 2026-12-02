@@ -1,3 +1,4 @@
+import { cn } from '../../lib/cn';
 import type { EmptyStateProps } from '../../types/ui.types';
 import { Button } from './Button';
 
@@ -6,16 +7,45 @@ export function EmptyState({
   description,
   actionLabel,
   onAction,
+  tone = 'light',
+  compact = false,
 }: EmptyStateProps) {
+  const isDark = tone === 'dark';
+
   return (
-    <div className="rounded-md border border-border-warm bg-sand/50 px-6 py-12 text-center">
-      <h3 className="font-display text-2xl font-medium text-espresso">
+    <div
+      className={cn(
+        'rounded-md border text-center',
+        isDark
+          ? 'border-cream/20 bg-cream/5'
+          : 'border-border-warm bg-sand/50',
+        compact ? 'px-5 py-7' : 'px-6 py-12',
+      )}
+    >
+      <h3
+        className={cn(
+          'font-display font-medium',
+          isDark ? 'text-cream' : 'text-espresso',
+          compact ? 'text-xl' : 'text-2xl',
+        )}
+      >
         {title}
       </h3>
-      <p className="mx-auto mt-2 max-w-md text-sm text-taupe">{description}</p>
+      <p
+        className={cn(
+          'mx-auto mt-2 max-w-md text-sm',
+          isDark ? 'text-cream/75' : 'text-taupe',
+        )}
+      >
+        {description}
+      </p>
       {actionLabel && onAction && (
-        <div className="mt-6">
-          <Button variant="secondary" onClick={onAction}>
+        <div className={compact ? 'mt-4' : 'mt-6'}>
+          <Button
+            variant={isDark ? 'outlineLight' : 'secondary'}
+            size={compact ? 'sm' : 'md'}
+            onClick={onAction}
+          >
             {actionLabel}
           </Button>
         </div>

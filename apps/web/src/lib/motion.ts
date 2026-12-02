@@ -1,33 +1,48 @@
 import type { Transition, Variants } from 'motion/react';
 
 export const editorialEase: readonly [number, number, number, number] = [
-  0.22,
+  0.16,
   1,
-  0.36,
+  0.3,
   1,
 ];
 
 export const editorialTransition: Transition = {
-  duration: 0.55,
+  duration: 0.5,
   ease: editorialEase,
 };
 
 export const quickTransition: Transition = {
-  duration: 0.22,
+  duration: 0.2,
   ease: editorialEase,
 };
 
 export const defaultViewport = {
   once: true,
-  amount: 0.16,
+  amount: 0.14,
 } as const;
 
 export const fadeUpVariants: Variants = {
-  hidden: { opacity: 0, y: 20 },
+  hidden: { opacity: 0, y: 12 },
   visible: {
     opacity: 1,
     y: 0,
     transition: editorialTransition,
+  },
+};
+
+export const editorialCurtainVariants: Variants = {
+  hidden: {
+    opacity: 0.01,
+    clipPath: 'inset(6% 0% 0% 0%)',
+  },
+  visible: {
+    opacity: 1,
+    clipPath: 'inset(0% 0% 0% 0%)',
+    transition: {
+      duration: 0.62,
+      ease: editorialEase,
+    },
   },
 };
 
@@ -35,19 +50,10 @@ export const staggerContainerVariants: Variants = {
   hidden: {},
   visible: (customDelay = 0) => ({
     transition: {
-      staggerChildren: 0.08,
+      staggerChildren: 0.055,
       delayChildren: customDelay,
     },
   }),
-};
-
-export const staggerItemVariants: Variants = {
-  hidden: { opacity: 0, y: 18 },
-  visible: {
-    opacity: 1,
-    y: 0,
-    transition: editorialTransition,
-  },
 };
 
 export const drawerVariants: Variants = {
@@ -60,28 +66,25 @@ export const drawerVariants: Variants = {
   exit: {
     opacity: 0,
     y: -8,
-    transition: quickTransition,
+    transition: { duration: 0.14, ease: editorialEase },
   },
 };
 
 export const backdropVariants: Variants = {
   hidden: { opacity: 0 },
   visible: { opacity: 1, transition: quickTransition },
-  exit: { opacity: 0, transition: quickTransition },
+  exit: { opacity: 0, transition: { duration: 0.14, ease: editorialEase } },
 };
 
-export const modalPanelVariants: Variants = {
-  hidden: { opacity: 0, scale: 0.97, y: 10 },
-  visible: { opacity: 1, scale: 1, y: 0, transition: editorialTransition },
-  exit: { opacity: 0, scale: 0.97, y: 10, transition: quickTransition },
-};
-
-export const accordionVariants: Variants = {
-  collapsed: { opacity: 0, height: 0 },
-  expanded: {
-    opacity: 1,
-    height: 'auto',
-    transition: { duration: 0.28, ease: editorialEase },
+export const slideOverRightVariants: Variants = {
+  hidden: { x: '100%' },
+  visible: {
+    x: 0,
+    transition: { duration: 0.24, ease: editorialEase },
+  },
+  exit: {
+    x: '100%',
+    transition: { duration: 0.17, ease: editorialEase },
   },
 };
 

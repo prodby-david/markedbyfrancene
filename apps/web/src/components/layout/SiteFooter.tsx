@@ -1,5 +1,6 @@
 import { Clock, Mail, MapPin, Phone } from 'lucide-react';
 import { Link } from 'react-router';
+import { brandContact } from '../../data/brand';
 import { Container } from '../ui/Container';
 import { publicNavLinks } from './navigation';
 
@@ -11,44 +12,44 @@ export function SiteFooter() {
           <div className="md:col-span-5">
             <Link
               to="/"
-              className="font-display text-3xl font-normal italic tracking-tight text-espresso"
+              className="font-display text-3xl font-normal italic tracking-[-0.02em] text-espresso sm:text-4xl"
             >
-              Francene Villamea
+              {brandContact.artistName}
             </Link>
             <p className="mt-1 text-sm font-medium text-taupe">
-              Professional Hair &amp; Makeup Artist
+              {brandContact.roleTitle}
             </p>
-            <div className="mt-4 flex flex-col gap-2 text-sm text-taupe">
+            <div className="mt-4 flex flex-col gap-2.5 text-sm leading-relaxed text-taupe">
               <a
-                href="tel:+639303240299"
+                href={brandContact.phoneHref}
                 className="inline-flex items-center gap-2 transition-colors hover:text-rosewood"
               >
                 <Phone className="h-4 w-4 text-rosewood" aria-hidden="true" />
-                <span>+63 9303240299</span>
+                <span className="tabular-nums">{brandContact.phoneDisplay}</span>
               </a>
               <a
-                href="mailto:markedbyfrancene@gmail.com"
+                href={`mailto:${brandContact.email}`}
                 className="inline-flex items-center gap-2 transition-colors hover:text-rosewood"
               >
                 <Mail className="h-4 w-4 text-rosewood" aria-hidden="true" />
-                <span>markedbyfrancene@gmail.com</span>
+                <span>{brandContact.email}</span>
               </a>
               <div className="inline-flex items-center gap-2">
                 <MapPin className="h-4 w-4 text-rosewood" aria-hidden="true" />
-                <span>Taguig-Pasig Based · Metro Manila On-Location</span>
+                <span>{brandContact.serviceArea}</span>
               </div>
               <div className="inline-flex items-center gap-2">
                 <Clock className="h-4 w-4 text-rosewood" aria-hidden="true" />
-                <span>All schedules in Asia/Manila (PHT)</span>
+                <span>{brandContact.timezoneLabel}</span>
               </div>
             </div>
           </div>
 
           <div className="md:col-span-3">
-            <h2 className="font-sans text-sm font-semibold text-espresso">
+            <h2 className="font-sans text-base font-semibold tracking-tight text-espresso">
               Explore
             </h2>
-            <ul className="mt-4 flex flex-col gap-2.5 text-sm text-taupe">
+            <ul className="mt-4 flex flex-col gap-2.5 text-sm leading-relaxed text-taupe">
               <li>
                 <Link to="/" className="transition-colors hover:text-rosewood">
                   Home
@@ -68,18 +69,10 @@ export function SiteFooter() {
           </div>
 
           <div className="md:col-span-4">
-            <h2 className="font-sans text-sm font-semibold text-espresso">
+            <h2 className="font-sans text-base font-semibold tracking-tight text-espresso">
               Client Portal
             </h2>
-            <ul className="mt-4 flex flex-col gap-2.5 text-sm text-taupe">
-              <li>
-                <Link
-                  to="/book"
-                  className="transition-colors hover:text-rosewood"
-                >
-                  Book Your Appointment
-                </Link>
-              </li>
+            <ul className="mt-4 flex flex-col gap-2.5 text-sm leading-relaxed text-taupe">
               <li>
                 <Link
                   to="/login"
@@ -100,9 +93,11 @@ export function SiteFooter() {
           </div>
         </div>
 
-        <div className="mt-10 flex flex-col gap-2 border-t border-border-warm pt-6 text-xs text-taupe sm:flex-row sm:items-center sm:justify-between">
-          <p>© {new Date().getFullYear()} Marked by Francene. All rights reserved.</p>
-          <p>Pricing displayed in Philippine Peso (PHP).</p>
+        <div className="mt-10 border-t border-border-warm pt-6 text-xs text-taupe">
+          <p>
+            © {new Date().getFullYear()} {brandContact.brandName}. All rights
+            reserved.
+          </p>
         </div>
       </Container>
     </footer>

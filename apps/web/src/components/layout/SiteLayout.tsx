@@ -1,22 +1,9 @@
-import { useEffect } from 'react';
-import { Outlet, ScrollRestoration, useLocation } from 'react-router';
+import { Outlet, ScrollRestoration } from 'react-router';
 import { AnnouncementBar } from './AnnouncementBar';
 import { SiteFooter } from './SiteFooter';
 import { SiteHeader } from './SiteHeader';
 
 export function SiteLayout() {
-  const { hash } = useLocation();
-
-  useEffect(() => {
-    if (!hash) {
-      return;
-    }
-    const target = document.getElementById(hash.slice(1));
-    if (target) {
-      target.scrollIntoView({ behavior: 'smooth' });
-    }
-  }, [hash]);
-
   return (
     <div className="flex min-h-screen flex-col bg-cream text-espresso">
       <a

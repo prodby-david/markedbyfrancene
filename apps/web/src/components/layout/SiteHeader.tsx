@@ -1,6 +1,8 @@
 import { Menu, X } from 'lucide-react';
 import { AnimatePresence, motion } from 'motion/react';
 import { Link, NavLink } from 'react-router';
+import { brandContact } from '../../data/brand';
+import { useAuthUser } from '../../hooks/useAuthUser';
 import { useMobileNav } from '../../hooks/useMobileNav';
 import { cn } from '../../lib/cn';
 import { drawerVariants } from '../../lib/motion';
@@ -8,8 +10,25 @@ import { ButtonLink } from '../ui/Button';
 import { Container } from '../ui/Container';
 import { publicNavLinks } from './navigation';
 
+function getDesktopNavLinkClass({ isActive }: { isActive: boolean }): string {
+  return cn(
+    'text-xs font-medium uppercase tracking-wide transition-colors hover:text-rosewood hover:underline hover:underline-offset-4',
+    isActive
+      ? 'text-rosewood underline underline-offset-4'
+      : 'text-espresso',
+  );
+}
+
+function getMobileNavLinkClass({ isActive }: { isActive: boolean }): string {
+  return cn(
+    'rounded-md px-3 py-2.5 text-sm font-medium uppercase tracking-wide transition-colors',
+    isActive ? 'bg-sand text-rosewood' : 'text-espresso hover:bg-sand/60',
+  );
+}
+
 export function SiteHeader() {
   const { isOpen, close, toggle } = useMobileNav();
+  const { data: user } = useAuthUser();
 
   return (
     <header className="sticky top-0 z-40 border-b border-espresso bg-cream/95 backdrop-blur-sm">
@@ -18,42 +37,37 @@ export function SiteHeader() {
           to="/"
           className="font-display text-3xl font-normal italic tracking-tight text-espresso transition-colors hover:text-rosewood"
         >
-          Marked by Francene
+          {brandContact.brandName}
         </Link>
 
         <nav
           aria-label="Primary navigation"
           className="hidden items-center gap-6 lg:flex"
         >
-          {publicNavLinks.map((item) =>
-            item.to.startsWith('/#') ? (
-              <Link
-                key={item.to}
-                to={item.to}
-                className="text-xs font-medium tracking-wide text-espresso transition-colors hover:text-rosewood hover:underline hover:underline-offset-4"
-              >
-                {item.label}
-              </Link>
+          {publicNavLinks.map((item) => (
+            <NavLink
+              key={item.to}
+              to={item.to}
+              className={getDesktopNavLinkClass}
+            >
+              {item.label}
+            </NavLink>
+          ))}
+          {user ? (
+            user.role === 'admin' ? (
+              <ButtonLink to="/admin" variant="ghost" size="sm">
+                ARTIST DESK
+              </ButtonLink>
             ) : (
-              <NavLink
-                key={item.to}
-                to={item.to}
-                className={({ isActive }) =>
-                  cn(
-                    'text-xs font-medium tracking-wide transition-colors hover:text-rosewood hover:underline hover:underline-offset-4',
-                    isActive
-                      ? 'text-rosewood underline underline-offset-4'
-                      : 'text-espresso',
-                  )
-                }
-              >
-                {item.label}
+              <NavLink to="/bookings" className={getDesktopNavLinkClass}>
+                My bookings
               </NavLink>
-            ),
+            )
+          ) : (
+            <ButtonLink to="/login" variant="ghost" size="sm">
+              SIGN IN
+            </ButtonLink>
           )}
-          <ButtonLink to="/login" variant="ghost" size="sm">
-            SIGN IN
-          </ButtonLink>
         </nav>
 
         <button
@@ -87,34 +101,56 @@ export function SiteHeader() {
                 to="/"
                 end
                 onClick={close}
-                className={({ isActive }) =>
-                  cn(
-                    'rounded-md px-3 py-2.5 text-sm font-medium tracking-wide transition-colors',
-                    isActive ? 'bg-sand text-rosewood' : 'text-espresso hover:bg-sand/60',
-                  )
-                }
+                className={getMobileNavLinkClass}
               >
-                HOME
+                Home
               </NavLink>
               {publicNavLinks.map((item) => (
-                <Link
+                <NavLink
                   key={item.to}
                   to={item.to}
                   onClick={close}
-                  className="rounded-md px-3 py-2.5 text-sm font-medium tracking-wide text-espresso transition-colors hover:bg-sand/60"
+                  className={getMobileNavLinkClass}
                 >
                   {item.label}
-                </Link>
+                </NavLink>
               ))}
             </nav>
 
             <div className="mt-4 flex flex-col gap-2 border-t border-border-warm pt-4">
-              <ButtonLink to="/book" variant="primary" size="md" fullWidth onClick={close}>
-                BOOK YOUR APPOINTMENT
-              </ButtonLink>
-              <ButtonLink to="/login" variant="secondary" size="md" fullWidth onClick={close}>
-                SIGN IN
-              </ButtonLink>
+              {user ? (
+                user.role === 'admin' ? (
+                  <ButtonLink
+                    to="/admin"
+                    variant="primary"
+                    size="md"
+                    fullWidth
+                    onClick={close}
+                  >
+                    Artist desk
+                  </ButtonLink>
+                ) : (
+                  <ButtonLink
+                    to="/bookings"
+                    variant="primary"
+                    size="md"
+                    fullWidth
+                    onClick={close}
+                  >
+                    My bookings
+                  </ButtonLink>
+                )
+              ) : (
+                <ButtonLink
+                  to="/login"
+                  variant="primary"
+                  size="md"
+                  fullWidth
+                  onClick={close}
+                >
+                  SIGN IN
+                </ButtonLink>
+              )}
             </div>
           </motion.div>
         )}

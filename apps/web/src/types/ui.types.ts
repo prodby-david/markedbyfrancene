@@ -1,5 +1,11 @@
 import type { HTMLMotionProps } from 'motion/react';
-import type { InputHTMLAttributes, ReactNode } from 'react';
+import type {
+  ButtonHTMLAttributes,
+  InputHTMLAttributes,
+  ReactNode,
+  SelectHTMLAttributes,
+  TextareaHTMLAttributes,
+} from 'react';
 import type { LinkProps } from 'react-router';
 
 export type ButtonVariant =
@@ -63,6 +69,8 @@ export interface EmptyStateProps {
   description: string;
   actionLabel?: string;
   onAction?: () => void;
+  tone?: 'light' | 'dark';
+  compact?: boolean;
 }
 
 export interface NavLinkItem {
@@ -89,8 +97,66 @@ export interface TextFieldProps
   trailing?: ReactNode;
 }
 
+export interface SelectFieldProps
+  extends Omit<SelectHTMLAttributes<HTMLSelectElement>, 'id'> {
+  id: string;
+  label: string;
+  children: ReactNode;
+}
+
+export interface TextareaFieldProps
+  extends Omit<TextareaHTMLAttributes<HTMLTextAreaElement>, 'id'> {
+  id: string;
+  label: string;
+}
+
 export interface CheckboxFieldProps
   extends Omit<InputHTMLAttributes<HTMLInputElement>, 'id' | 'type'> {
   id: string;
   label: string;
+}
+
+export type PortalButtonVariant =
+  | 'primary'
+  | 'accent'
+  | 'secondary'
+  | 'quiet'
+  | 'danger';
+
+export type PortalButtonSize = 'sm' | 'md';
+
+export interface PortalButtonStyleOptions {
+  variant?: PortalButtonVariant;
+  size?: PortalButtonSize;
+  fullWidth?: boolean;
+  className?: string;
+}
+
+export interface PortalButtonProps
+  extends Omit<ButtonHTMLAttributes<HTMLButtonElement>, 'className'>,
+    PortalButtonStyleOptions {
+  children: ReactNode;
+}
+
+export interface PortalButtonLinkProps
+  extends Omit<LinkProps, 'className'>,
+    PortalButtonStyleOptions {
+  children: ReactNode;
+}
+
+export interface PortalEmptyStateProps {
+  title: string;
+  description: string;
+  icon?: ReactNode;
+  actionLabel?: string;
+  onAction?: () => void;
+  actionTo?: string;
+  compact?: boolean;
+  framed?: boolean;
+}
+
+export interface PortalPageHeaderProps {
+  title: string;
+  description: string;
+  actions?: ReactNode;
 }

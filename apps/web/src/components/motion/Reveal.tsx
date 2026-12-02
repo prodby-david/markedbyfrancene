@@ -1,6 +1,7 @@
 import { motion } from 'motion/react';
 import {
   defaultViewport,
+  editorialCurtainVariants,
   editorialEase,
   fadeUpVariants,
 } from '../../lib/motion';
@@ -11,33 +12,23 @@ export function Reveal({
   className,
   delay = 0,
   mountImmediate = false,
+  variant = 'fade',
 }: RevealProps) {
+  const variants =
+    variant === 'curtain' ? editorialCurtainVariants : fadeUpVariants;
   const transition = {
-    duration: 0.55,
+    duration: variant === 'curtain' ? 0.62 : 0.5,
     delay,
     ease: editorialEase,
   };
 
-  if (mountImmediate) {
-    return (
-      <motion.div
-        initial="hidden"
-        animate="visible"
-        variants={fadeUpVariants}
-        transition={transition}
-        className={className}
-      >
-        {children}
-      </motion.div>
-    );
-  }
-
   return (
     <motion.div
       initial="hidden"
-      whileInView="visible"
-      viewport={defaultViewport}
-      variants={fadeUpVariants}
+      animate={mountImmediate ? 'visible' : undefined}
+      whileInView={mountImmediate ? undefined : 'visible'}
+      viewport={mountImmediate ? undefined : defaultViewport}
+      variants={variants}
       transition={transition}
       className={className}
     >
