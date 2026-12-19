@@ -15,11 +15,17 @@ return [
     |
     */
 
-    'paths' => ['api/*', 'sanctum/csrf-cookie'],
+    'paths' => array_values(array_filter([
+        'api/*',
+        'sanctum/csrf-cookie',
+        env('BOOKING_PRIVATE_DISK', env('FILESYSTEM_DISK', 'local')) === 'local' ? 'storage/*' : null,
+    ])),
 
     'allowed_methods' => ['*'],
 
-    'allowed_origins' =>  [env('FRONTEND_URL',),],
+    'allowed_origins' => array_values(array_filter([
+        rtrim((string) env('FRONTEND_URL', 'http://localhost:5173'), '/'),
+    ])),
 
     'allowed_origins_patterns' => [],
 

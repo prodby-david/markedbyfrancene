@@ -23,14 +23,16 @@ class SignInController extends Controller
 
             $user = Auth::guard('web')->user();
 
-            return response()->json([
-                'message' => 'User logged in successfully',
-                'user' => (new UserResource($user))->resolve(),
-            ], 200);
+            return (new UserResource($user))
+                ->response()
+                ->setStatusCode(200);
         }
 
         return response()->json([
-            'message' => 'Invalid credentials',
+            'message' => 'Invalid credentials.',
+            'errors' => [
+                'email' => ['These credentials do not match our records.'],
+            ],
         ], 401);
     }
 

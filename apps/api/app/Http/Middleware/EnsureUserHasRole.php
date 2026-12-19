@@ -2,6 +2,7 @@
 
 namespace App\Http\Middleware;
 
+use App\Enums\UserRole;
 use Closure;
 use Illuminate\Http\Request;
 use Symfony\Component\HttpFoundation\Response;
@@ -18,7 +19,9 @@ class EnsureUserHasRole
             ], 401);
         }
 
-        if (! in_array($user->role, $roles, true)) {
+        $userRole = $user->role instanceof UserRole ? $user->role->value : $user->role;
+
+        if (! in_array($userRole, $roles, true)) {
             return response()->json([
                 'message' => 'You do not have permission to access this area.',
             ], 403);

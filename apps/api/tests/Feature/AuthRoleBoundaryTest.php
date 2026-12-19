@@ -5,7 +5,6 @@ namespace Tests\Feature;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Route;
-use Laravel\Sanctum\Sanctum;
 use Tests\TestCase;
 
 class AuthRoleBoundaryTest extends TestCase
@@ -30,10 +29,10 @@ class AuthRoleBoundaryTest extends TestCase
 
         $this->getJson('/api/_test/admin-only')->assertUnauthorized();
 
-        Sanctum::actingAs($client);
+        $this->actingAs($client);
         $this->getJson('/api/_test/admin-only')->assertForbidden();
 
-        Sanctum::actingAs($admin);
+        $this->actingAs($admin);
         $this->getJson('/api/_test/admin-only')
             ->assertOk()
             ->assertExactJson(['ok' => true]);
@@ -46,10 +45,10 @@ class AuthRoleBoundaryTest extends TestCase
 
         $this->getJson('/api/_test/client-only')->assertUnauthorized();
 
-        Sanctum::actingAs($admin);
+        $this->actingAs($admin);
         $this->getJson('/api/_test/client-only')->assertForbidden();
 
-        Sanctum::actingAs($client);
+        $this->actingAs($client);
         $this->getJson('/api/_test/client-only')
             ->assertOk()
             ->assertExactJson(['ok' => true]);
@@ -59,7 +58,7 @@ class AuthRoleBoundaryTest extends TestCase
     {
         $admin = User::factory()->create(['role' => 'admin']);
 
-        Sanctum::actingAs($admin);
+        $this->actingAs($admin);
 
         $this->getJson('/api/user')
             ->assertOk()
@@ -74,7 +73,7 @@ class AuthRoleBoundaryTest extends TestCase
         $this->postJson('/api/logout')->assertUnauthorized();
 
         $user = User::factory()->create(['role' => 'admin']);
-        Sanctum::actingAs($user, [], 'web');
+        $this->actingAs($user, 'web');
 
         $this->postJson('/api/logout')->assertNoContent();
         $this->assertGuest('web');

@@ -2,9 +2,9 @@
 
 namespace App\Models;
 
+use App\Enums\DepositProofStatus;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Concerns\HasUuids;
-use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
@@ -22,25 +22,16 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 ])]
 class DepositProof extends Model
 {
-    use HasFactory, HasUuids;
+    use HasUuids;
 
-    /**
-     * The model's default values for attributes.
-     *
-     * @var array<string, mixed>
-     */
     protected $attributes = [
         'status' => 'pending',
     ];
 
-    /**
-     * Get the attributes that should be cast.
-     *
-     * @return array<string, string>
-     */
     protected function casts(): array
     {
         return [
+            'status' => DepositProofStatus::class,
             'file_size_bytes' => 'integer',
             'amount_centavos' => 'integer',
             'reviewed_at' => 'datetime',
