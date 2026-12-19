@@ -1,15 +1,17 @@
-# Marked by Francene Documentation
+# Project Documentation Index
 
-Canonical engineering, product, architecture, and operational documentation for **Marked by Francene**, a makeup reservation web application built with a React/TypeScript SPA (`apps/web`) and a Laravel JSON API (`apps/api`).
+Single source of truth for the `marked-byfrancene` Home-Service Makeup Reservation System (`apps/web` + `apps/api`).
 
 ## Context
 
 - [Product Vision and Scope](context/product-vision-and-scope.md)
 - [Actors and Roles](context/actors-and-roles.md)
-- [Domain Glossary](context/domain-glossary.md)
 - [System Context](context/system-context.md)
+- [Domain Glossary](context/domain-glossary.md)
 
-## Functional Requirements
+## Requirements
+
+### Functional
 
 - [Authentication and Accounts](requirements/functional/authentication-and-accounts.md)
 - [Service Catalog and Pricing](requirements/functional/service-catalog-and-pricing.md)
@@ -17,41 +19,45 @@ Canonical engineering, product, architecture, and operational documentation for 
 - [Reservations and Slot Locking](requirements/functional/reservations-and-slot-locking.md)
 - [Deposit Verification](requirements/functional/deposit-verification.md)
 - [Cancellations and Rescheduling](requirements/functional/cancellations-and-rescheduling.md)
-- [Portfolio and Inspo Media](requirements/functional/portfolio-and-inspo-media.md)
-- [Reviews and Testimonials](requirements/functional/reviews-and-testimonials.md)
+- [Inspo Media](requirements/functional/inspo-media.md)
 - [Notifications and Reminders](requirements/functional/notifications-and-reminders.md)
 
-## Non-Functional Requirements
+### Non-Functional
 
 - [Security and Privacy](requirements/non-functional/security-and-privacy.md)
 - [Concurrency and Data Integrity](requirements/non-functional/concurrency-and-data-integrity.md)
 - [Performance and Scalability](requirements/non-functional/performance-and-scalability.md)
-- [Usability and Accessibility](requirements/non-functional/usability-and-accessibility.md)
 - [Reliability and Observability](requirements/non-functional/reliability-and-observability.md)
+- [Usability and Accessibility](requirements/non-functional/usability-and-accessibility.md)
 
 ## Architecture
 
 - [System Architecture](architecture/system-architecture.md)
-- [Frontend Architecture](architecture/frontend-architecture.md)
-- [Backend Architecture](architecture/backend-architecture.md)
+- [Frontend Architecture (`apps/web`)](architecture/frontend-architecture.md)
+- [Backend Architecture (`apps/api`)](architecture/backend-architecture.md)
 - [Authentication and Session Flow](architecture/authentication-and-session-flow.md)
-- [Storage and CDN Architecture](architecture/storage-and-cdn-architecture.md)
+- [Storage Architecture](architecture/storage-architecture.md)
 - [Environments and Deployment](architecture/environments-and-deployment.md)
 
-## Design
+## Design and Contracts
 
 - [Database Schema](design/database-schema.md)
 - [Booking State Machine](design/booking-state-machine.md)
-- [API Contract](design/api-contract.md)
 - [Slot Calculation Algorithm](design/slot-calculation-algorithm.md)
-- [UI Design System](design/ui-design-system.md)
+- [API Contract](design/api-contract.md)
 - [Frontend Routes and Screens](design/frontend-routes-and-screens.md)
+- [UI Design System](design/ui-design-system.md)
 
 ## Workflows
 
 - [Client Booking Workflow](workflows/client-booking-workflow.md)
 - [Deposit Verification Workflow](workflows/deposit-verification-workflow.md)
-- [Hold Expiration Workflow](workflows/hold-expiration-workflow.md)
 - [Cancellation and Reschedule Workflow](workflows/cancellation-and-reschedule-workflow.md)
+- [Hold Expiration Workflow](workflows/hold-expiration-workflow.md)
 - [Artist Schedule Management Workflow](workflows/artist-schedule-management-workflow.md)
-- [Portfolio and Review Workflow](workflows/portfolio-and-review-workflow.md)
+
+## Architecture Decision Records
+
+- [ADR 0001: Home-Service Only Model, Post-Session Travel Buffer, and Schedule Summary](adr/0001-home-service-only-and-travel-buffer.md)
+- [ADR 0002: Server-Authoritative Pricing, Verified Presigned Uploads, and Scope Pruning](adr/0002-server-authoritative-deposit-and-upload-verification.md)
+- [ADR 0003: Lean v1 Scope Cut (MoSCoW) and Unified 15-Minute Checkout Flow](adr/0003-lean-v1-moscow-scope-cut.md)

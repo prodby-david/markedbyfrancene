@@ -2,51 +2,55 @@
 
 ## Technology Stack
 
-- **Runtime & Build:** React 19, TypeScript `~6.0.3`, Vite 8 (`@vitejs/plugin-react`), managed exclusively with `pnpm` (`workspace: web`).
-- **Routing:** React Router (`createBrowserRouter` or declarative routes) with route guards separating public, guest-only, client-authenticated, and admin-only routes.
-- **Server-State Caching:** TanStack Query managing API queries, request deduplication, cache staleness windows, optimistic/post-mutation cache invalidation, and loading/error states.
-- **Styling:** Tailwind CSS v4 via `@tailwindcss/vite` (requires `tailwindcss` and `@tailwindcss/vite` `^4.2.2+` for Vite 8 compatibility) with CSS-first `@theme` tokens in `src/index.css`.
-- **Linting & Type Rules:** ESLint 10 flat config (`eslint.config.js`) and `tsconfig.app.json` enforcing `verbatimModuleSyntax` (`import type` required) and `erasableSyntaxOnly` (no `enum`, `namespace`, or parameter properties).
+- **Runtime & Build:** React 19, TypeScript `~6.0.3`, Vite 8 (`@vitejs/plugin-react`), managed with `pnpm` (`workspace: web`).
+- **Routing:** React Router (`createBrowserRouter`) with lazy-loaded route modules (`lazyRoute.tsx`) and role/verification route guards (`GuestOnly`, `RequireAuth`).
+- **HTTP Client & Server State:** Credentialed **Axios** instance (`api/client.ts`) with CSRF cookie orchestration (`ensureCsrfCookie`, `withCsrfRetry`) paired with **TanStack Query** (`queryClient.ts`, `queryKeys.ts`).
+- **Styling & Motion:** Tailwind CSS v4 via `@tailwindcss/vite` with CSS-first `@theme` tokens in `src/index.css` plus `motion/react` accessible animations (`StaggerGroup`, `StaggerItem`, `PortalModal`, `PortalSidebarDrawer`).
+- **Linting & Type Rules:** ESLint 10 flat config (`eslint.config.js` including `eslint-plugin-react-hooks` React 19 rules) and `tsconfig.app.json` enforcing `verbatimModuleSyntax` and `erasableSyntaxOnly`.
 
-## Recommended Module Structure
+## Module Structure
 
 ```text
 apps/web/src/
-├── api/
-│   ├── client.ts          # Credentialed fetch wrapper, CSRF bootstrap, typed errors
-│   ├── auth.api.ts        # Auth & session queries/mutations
-│   ├── catalog.api.ts     # Services, add-ons, portfolio, reviews queries
-│   ├── booking.api.ts     # Availability slots, booking creation, deposits, reschedule
-│   └── admin.api.ts       # Admin catalog, schedule, verification, moderation endpoints
+├── api/                   # client.ts, errors.ts, queryClient.ts, queryKeys.ts, auth.api.ts,
+│                          # catalog.api.ts, clientPortal.api.ts, bookingMedia.api.ts,
+│                          # adminBookings.api.ts, adminCatalog.api.ts, adminSchedule.api.ts
 ├── features/
-│   ├── auth/              # AuthContext / session hook, Login, Register, ForgotPassword
-│   ├── catalog/           # Services route and service menu listing
-│   ├── booking/           # Multi-step booking wizard, slot picker, deposit uploader
-│   ├── portfolio/         # Lookbook grid, category filters, lightbox
-│   ├── reviews/           # Verified review form and testimonials list
-│   └── admin/             # Admin dashboard, verification queue, schedule editor
-├── components/            # Shared UI primitives (Button, Badge, Modal, FormField)
-├── routes/                # Route tree, ProtectedRoute, AdminRoute
-├── lib/                   # Currency (PHP centavos -> formatted PHP) & Asia/Manila formatters
+│   ├── auth/              # SignIn, SignUp, ForgotPassword, ResetPassword, VerifyEmail, hooks/validation
+│   ├── catalog/           # Public /services catalog menu and add-ons list
+│   ├── client/            # Unified 5-step /book wizard (incl. BookPaymentStep), /bookings ledger,
+│   │                      # /bookings/:id detail, /profile, DepositProofFormFields, inspo uploader
+│   ├── admin/             # AdminLayout, QuickJump, Bookings ledger & verification drawer, Services CRUD,
+│   │                      # Schedule weekly hours & single-date override editor
+│   ├── landing/           # Public homepage hero, journey, stats, curated reference looks, FAQ/contact
+│   └── legal/             # Plain-English /terms and /privacy pages
+├── routes/                # router.tsx, publicRoutes.tsx, clientRoutes.tsx, adminRoutes.tsx,
+│                          # RouteGuards.tsx, postAuth.ts, routeRedirect.ts, RouteSkeletons.tsx
+├── shared/                # Layout (SiteHeader/SiteFooter), portal chrome, UI primitives (PortalModal,
+│                          # TextField, PortalButton, etc.), hooks (useAuthUser, useDialogFocus,
+│                          # useHoldCountdown, usePortalSidebar), constants, lib, motion, types
 ├── index.css              # @import "tailwindcss"; and @theme brand tokens
-└── main.tsx               # QueryClientProvider, RouterProvider, Auth bootstrap
+└── main.tsx               # App entry with QueryClientProvider and RouterProvider
 ```
 
-## TanStack Query Caching Strategy
+## TanStack Query Caching Strategy (`api/queryKeys.ts`)
 
-| Query Domain | Query Key Pattern | `staleTime` Policy | Invalidation Trigger |
+| Query Key Helper | Key Pattern | `staleTime` | Invalidation Trigger |
 | :--- | :--- | :--- | :--- |
-| Current Authenticated User | `['auth', 'user']` | `5 minutes` | Login, logout, email verification, profile update |
-| Active Services & Add-Ons | `['catalog', 'services']` | `5 minutes` | Admin service/add-on mutations |
-| Public Portfolio | `['portfolio', filters]` | `5 minutes` | Admin portfolio publish/edit/delete |
-| Public Reviews | `['reviews', filters]` | `2 minutes` | Client review submission, admin moderation |
-| Dynamic Open Slots | `['availability', 'slots', { date, service_id, addon_ids }]` | `0 ms` (always refetch on mount/focus) | Booking creation, cancel, reschedule, admin schedule edit |
-| Client Bookings | `['bookings', 'mine', filters]` | `30 seconds` | Booking create, deposit upload, cancel, reschedule |
-| Admin Verification Queue | `['admin', 'bookings', filters]` | `15 seconds` | Approve, decline, re-upload request, mark outcome |
+| `authQueryKeys.user` | `['auth', 'user']` | `5 minutes` | Login, register, logout, email verification, profile update |
+| `catalogQueryKeys.services` | `['catalog', 'services']` | `5 minutes` | Admin service or add-on mutations |
+| `catalogQueryKeys.availabilityCalendar(params)` | `['availability', 'calendar', params]` | Short (`0–30s`) | Booking create/cancel/expire, deposit submit, admin schedule mutations |
+| `catalogQueryKeys.availabilitySlots(params)` | `['availability', 'slots', params]` | `0 ms` (refetched live) | Same availability prefix invalidations (`catalogQueryKeys.availabilityPrefix`) |
+| `clientQueryKeys.bookings(filters)` | `['client', 'bookings', normalizedFilters]` | `30 seconds` | Booking create, cancel, deposit proof upload, inspo upload/delete |
+| `clientQueryKeys.bookingDetail(id)` | `['client', 'booking', id]` | `30 seconds` | Booking detail mutations on that booking |
+| `adminQueryKeys.bookings(filters)` | `['admin', 'bookings', normalizedFilters]` | `15 seconds` | Approve, request re-upload, decline, reschedule, travel fee, outcome |
+| `adminQueryKeys.bookingDetail(id)` | `['admin', 'booking', id]` | `10 seconds` | Same admin booking mutations (`adminQueryKeys.bookingDetailPrefix`) |
+| `adminQueryKeys.services` / `addons` | `['admin', 'services']`, `['admin', 'addons']` | `60 seconds` | Admin service/add-on CRUD (global `addons` only fetched when `services.length === 0`) |
+| `adminQueryKeys.schedule` | `['admin', 'schedule']` | `30 seconds` | Weekly rules or single-date override save/delete |
 
-## Direct-to-S3 Upload Integration
+## Direct Staging Upload Integration
 
-1. Client selects a deposit receipt or inspo image in the UI (pre-validated for type/size).
-2. Frontend requests a presigned `PUT` URL from `apps/api`.
-3. Frontend uploads binary bytes directly to S3 with the signed headers.
-4. Frontend sends the returned S3 object key and metadata to `apps/api` to persist the `deposit_proofs` or `booking_inspo_media` record and trigger TanStack Query invalidation.
+1. Browser pre-validates file MIME and 5 MB limit via `clientValidation.ts`.
+2. Step 5 (`/book`) or `DepositProofUploadModal` / `BookingInspoPanel` calls presign endpoints (`POST .../presign`) to obtain a staging signed `upload_url`, `required_headers`, and `private/staging/...` `object_key`.
+3. Frontend streams the file with bare `axios.put(upload_url, file, { headers, withCredentials: false, withXSRFToken: false })`.
+4. Frontend posts `object_key` and metadata to `POST .../deposit-proof` or `POST .../inspo`; the API verifies the staged binary, promotes it to an immutable `private/...` key, updates booking state, and invalidates booking & availability caches.

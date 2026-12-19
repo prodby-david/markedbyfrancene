@@ -2,20 +2,14 @@
 
 ## Scope
 
-Covers user account registration, credential login/logout, session hydration, password recovery, email verification, profile updates, and role separation between `client` and `admin`.
+Covers client account registration, email verification, password recovery, credential sign-in, session logout, profile updates, and strict role-based isolation across `client` and `admin` roles.
 
 ## Requirements
 
-- **FR-AUTH-01 — Client Registration:** Guests can create a client account using full name, unique email address, phone number, and password. Newly registered users default to `role = client`.
-- **FR-AUTH-02 — Email Verification:** Upon registration, the API dispatches an email verification link via the notification queue. Unverified users cannot finalize a reservation until their email is verified.
-- **FR-AUTH-03 — Credential Sign-In and Session Cookie:** Registered users sign in with email and password after initializing a Sanctum CSRF cookie. Successful authentication establishes an HTTP-only session cookie and returns the authenticated user profile and role.
-- **FR-AUTH-04 — Session Hydration and Sign-Out:** The SPA hydrates the current user via `GET /api/user` on boot and invalidates the server session on logout.
-- **FR-AUTH-05 — Password Reset:** Users can request a time-limited password reset token by email and set a new password, invalidating prior sessions.
-- **FR-AUTH-06 — Profile Management:** Authenticated users can update their display name and contact phone number. Role changes cannot be self-assigned through client endpoints.
-- **FR-AUTH-07 — Role-Based Access Control:** Admin management endpoints reject any user whose role is not `admin` with HTTP `403`. Client endpoints restrict access strictly to resources owned by the authenticated user.
-
-## Acceptance Criteria
-
-- Attempting to register with an existing email returns HTTP `422` validation errors without leaking sensitive account state beyond uniqueness feedback.
-- Logging out clears the active session cookie and causes subsequent protected requests to return HTTP `401`.
-- An authenticated `client` calling any `/api/admin/*` route receives HTTP `403`.
+- **FR-AUTH-01 — Client Self-Registration:** Prospective clients register using full name (`min:2`, `max:120`), unique email (trimmed and lowercased before persistence), Philippine mobile contact number (`^(\+63|0)9\d{9}$`), and password (`min:8`, `max:72`, confirmed, with letters and numbers). Self-registration creates `role = client` users inside a transaction and dispatches verification mail after commit.
+- **FR-AUTH-02 — Email Verification Gate & Signing:** Newly registered clients start with `email_verified_at = null`. Signed verification links (`GET /api/email/verify/{id}/{hash}`) enforce UUID-bound `{id}`, verify signed URL signature and SHA-1 hash idempotently, and work both signed-in and unauthenticated. Authenticated users can request a resend (`POST /api/email/verification-notification`, `throttle:auth-verification`). Unverified clients cannot create bookings (`verified`).
+- **FR-AUTH-03 — Cookie-Only Credential Sign-In:** Registered users sign in after fetching a Sanctum CSRF cookie (`throttle:auth-login`: 5/min per email+IP and 20/min per IP). Successful login regenerates the HTTP-only session cookie. `Authorization: Bearer ...` tokens are rejected (`401`).
+- **FR-AUTH-04 — Password Recovery:** `POST /api/forgot-password` (`throttle:auth-password`: 5/min per email+IP and 20/min per IP) returns a non-enumerating generic success response and links to `/reset-password`; `POST /api/reset-password` resets credentials and invalidates active sessions.
+- **FR-AUTH-05 — Role Isolation:** Policies and `role` middleware separate `client` and `admin` endpoints and portal routes (`/book`, `/bookings`, `/profile` vs. `/admin/*`).
+- **FR-AUTH-06 — Profile Maintenance:** Clients update display name (`min:2`, `max:120`) and Philippine mobile phone via `PATCH /api/user/profile`. Role and `email_verified_at` are read-only.
+- **FR-AUTH-07 — Session Termination:** Authenticated users sign out via `POST /api/logout`, invalidating the session and regenerating the CSRF token (`204 No Content`).

@@ -4,26 +4,28 @@
 
 | Component | Local Development | Automated Testing | Production Target |
 | :--- | :--- | :--- | :--- |
-| **Frontend (`apps/web`)** | Vite 8 dev server (`http://localhost:5173`) | `eslint .`, `tsc -b && vite build` | Static SPA hosting / Edge CDN (`https://markedbyfrancene.com`) |
-| **Backend (`apps/api`)** | PHP built-in / Laravel Serve (`http://localhost:8000`) | PHPUnit 12 (`composer test`) | Managed PHP/Laravel container or PaaS (`https://api.markedbyfrancene.com`) |
-| **PostgreSQL** | Local PostgreSQL 16+ managed via **pgAdmin 4** | Ephemeral PostgreSQL test DB (or `:memory:` SQLite for non-GiST unit suites) | **Neon** or **Supabase** managed PostgreSQL (`sslmode=require`) |
-| **Object Storage** | Dedicated dev S3 bucket (or MinIO / local S3-compatible endpoint) | Laravel `Storage::fake('s3')` | Amazon S3 private & public prefixes + CDN distribution |
-| **Queue & Scheduler** | `php artisan queue:work` + manual/cron `schedule:work` | `QUEUE_CONNECTION=sync` | Dedicated background worker process + 1-minute scheduler cron |
-| **Email** | Mailpit / `log` mailer | `MAIL_MAILER=array` | Transactional SMTP / API mailer (Resend, Postmark, or SES) |
+| **Frontend (`apps/web`)** | Vite 8 dev server (`http://localhost:5173`) | `pnpm --filter web lint`, `test`, `build` | Static SPA host / CDN (`https://markedbyfrancene.com`) |
+| **Backend (`apps/api`)** | PHP / Laravel Serve (`http://localhost:8000`) | PHPUnit (`php -d extension=pdo_sqlite vendor/bin/phpunit`) + Pint | Managed PHP/Laravel container or PaaS (`https://api.markedbyfrancene.com`) |
+| **PostgreSQL** | Local PostgreSQL 16+ | Ephemeral PostgreSQL test DB or SQLite `:memory:` | **Neon** or **Supabase** managed PostgreSQL (`sslmode=require`) |
+| **Private Object Storage** | `BOOKING_PRIVATE_DISK=local` (`serve => false`, HMAC-signed upload/view routes) | `Storage::fake('s3')` / `Storage::fake('local')` | Amazon S3 or Cloudflare R2 private bucket (`private/staging/...` & `private/...`) |
+| **Queue & Scheduler** | `php artisan queue:work` + `schedule:work` | `QUEUE_CONNECTION=sync` | Dedicated queue worker + 1-minute scheduler cron (`schedule:run`) |
+| **Email** | Mailpit / `log` mailer | `MAIL_MAILER=array` | Transactional SMTP / API mailer |
 
-## Cross-Domain Production Cookie Alignment
+## Required Environment Variables (Placeholders)
 
-Because Sanctum uses stateful session cookies between `apps/web` and `apps/api`, production deployment shares a root apex domain:
+### `apps/api/.env`
 
-- SPA origin: `https://markedbyfrancene.com` (or `https://app.markedbyfrancene.com`)
-- API origin: `https://api.markedbyfrancene.com`
-- `SESSION_DOMAIN=.markedbyfrancene.com`
-- `SESSION_SECURE_COOKIE=true`
-- `FRONTEND_URL=https://markedbyfrancene.com`
-- `SANCTUM_STATEFUL_DOMAINS=markedbyfrancene.com`
+- `APP_URL`, `FRONTEND_URL` (used for CORS origin, password reset URLs, email verification links, and mail CTA links), `SANCTUM_STATEFUL_DOMAINS`, `SESSION_DOMAIN`, `SESSION_SECURE_COOKIE`
+- `TRUSTED_PROXIES` (empty by default, or comma-separated proxy CIDRs / `*` behind reverse proxies)
+- `DB_CONNECTION=pgsql`, `DB_HOST`, `DB_PORT`, `DB_DATABASE`, `DB_USERNAME`, `DB_PASSWORD`
+- `BOOKING_PRIVATE_DISK=local` (or `s3` in production)
+- `FILESYSTEM_DISK=local` (or S3/R2 credentials `AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY`, `AWS_DEFAULT_REGION`, `AWS_BUCKET`, `AWS_ENDPOINT` when using `s3`)
 
-## Local PostgreSQL and pgAdmin 4 Setup Notes
+### `apps/web/.env`
 
-- Connect `apps/api/.env` with `DB_CONNECTION=pgsql`, pointing to the local PostgreSQL instance inspected via pgAdmin 4.
-- Enable the `btree_gist` PostgreSQL extension in migration setup (`CREATE EXTENSION IF NOT EXISTS btree_gist;`) so GiST exclusion constraints on `tstzrange` work identically in local pgAdmin 4 databases and Neon/Supabase production databases.
-- Run PHPUnit suites against a dedicated PostgreSQL test database whenever testing migration exclusion constraints and `SELECT ... FOR UPDATE` slot locking, since SQLite does not support PostgreSQL GiST exclusion constraints.
+- `VITE_API_URL` (origin of `apps/api`, e.g., `http://localhost:8000`)
+
+## Production Seeders & PostgreSQL Constraints
+
+- `DatabaseSeeder` strictly guards sample fixture seeding to `app()->environment(['local', 'testing'])` so accidental `db:seed` runs in staging/production cannot create dummy accounts or catalog data.
+- Enable `btree_gist` (`CREATE EXTENSION IF NOT EXISTS btree_gist;`) in PostgreSQL so GiST exclusion constraints on `tstzrange(occupied_start_at, occupied_end_at, '[)')` match across local and managed PostgreSQL instances.

@@ -2,20 +2,16 @@
 
 ## Scope
 
-Covers client downpayment instructions, deposit proof upload to private storage, and Artist (Admin) verification outcomes (approve, request re-upload, or decline).
+Covers 15-minute checkout locks vs. 24-hour re-upload holds, staged-to-immutable private deposit receipt uploads, server verification, admin deposit approval/rejection/decline, and official round-trip travel-fee confirmation.
 
 ## Requirements
 
-- **FR-DEP-01 — Downpayment Instructions:** Bookings in `pending_deposit` display the required deposit amount in PHP, artist payment channels (bank/e-wallet account details configured on the backend), and the remaining hold expiration time.
-- **FR-DEP-02 — Receipt Upload:** The booking owner uploads a deposit proof file (`JPEG`, `PNG`, `WEBP`, or `PDF`, bounded by max file size) along with optional payment reference number and amount note while the booking is in `pending_deposit` and before `hold_expires_at`.
-- **FR-DEP-03 — Transition to Pending Verification:** Recording the deposit proof creates a `deposit_proofs` record (`status = pending`) and moves the booking from `pending_deposit` to `pending_verification`, clearing the auto-expiry timer while preserving the slot lock.
-- **FR-DEP-04 — Admin Verification Queue:** Artist (Admin) views all `pending_verification` bookings and inspects uploaded receipts via short-lived private S3 presigned URLs.
-- **FR-DEP-05 — Approve Deposit:** Artist (Admin) marks the deposit proof `approved`, setting `reviewed_by`, `reviewed_at`, and transitioning the booking to `confirmed`.
-- **FR-DEP-06 — Request Receipt Re-Upload:** If a receipt is unreadable or incomplete, Artist (Admin) marks the proof `rejected` with a required `rejection_reason` and returns the booking to `pending_deposit` with a renewed hold window so the client can upload a valid receipt.
-- **FR-DEP-07 — Decline Booking:** Artist (Admin) can permanently decline a booking (`declined_by_admin`) with a required reason, marking the proof `rejected` and immediately releasing the held slot.
-
-## Acceptance Criteria
-
-- Uploading a receipt after `hold_expires_at` or on a non-`pending_deposit` booking returns HTTP `422` or `409`.
-- Clients cannot view deposit receipts belonging to other clients; unauthenticated access to receipt URLs is denied.
-- Rejecting a deposit proof without providing a `rejection_reason` returns HTTP `422`.
+- **FR-DEP-01 — Dual-Window Temporary Holds:** New bookings enter `pending_deposit` with a **15-minute checkout lock** (`checkout_hold_minutes = 15`). If Admin requests a clearer receipt via `request-reupload`, the booking returns to `pending_deposit` with a **24-hour re-upload window** (`reupload_hold_hours = 24`). Expired holds fail presign/attach with `409 Conflict`.
+- **FR-DEP-02 — Staged Presigned Private Deposit Uploads:** Clients upload receipts (JPEG, PNG, WebP, or PDF up to `5 MB`) to signed staging keys `private/staging/deposits/{booking_id}/{uuid}.{ext}` via `POST /api/bookings/{booking}/deposit-proof/presign`.
+- **FR-DEP-03 — Verification, Key Promotion & Rollback:** On `POST /api/bookings/{booking}/deposit-proof`, `MediaPresignService` verifies staging existence, byte bounds, `finfo` magic bytes, and cross-booking key uniqueness before promoting the object to immutable `private/deposits/{booking_id}/{uuid}.{ext}` (deleting invalid uploads immediately and compensating on persistence failure). Inside a row-locked transaction, the booking moves to `pending_verification`, clears `hold_expires_at`, and notifies the Artist.
+- **FR-DEP-04 — Admin Verification Actions:**
+  - **Approve (`POST .../deposit/approve`):** Marks pending proof `approved`, stamps `reviewed_by` + `reviewed_at`, moves booking to `confirmed`, clears `hold_expires_at`, and emails client.
+  - **Request Re-Upload (`POST .../deposit/request-reupload`):** Requires `rejection_reason` (`max:1000`), marks pending proof `rejected`, returns booking to `pending_deposit` with `hold_expires_at = now() + 24 hours`, and emails client.
+  - **Decline (`POST .../decline`):** Rejects pending proofs, moves booking to `declined_by_admin` with `cancellation_reason`, frees slot, and emails client.
+- **FR-DEP-05 — Official Travel Fee Confirmation:** Artist (Admin) sets or updates official round-trip `travel_fee_centavos` via `PATCH /api/admin/bookings/{booking}/travel-fee` on un-expired active bookings, stamping `travel_fee_confirmed_at` and recalculating `total_centavos` + 50% `deposit_required_centavos`.
+- **FR-DEP-06 — Strict Proof Privacy:** Receipts are served solely to the owning client and `admin` via short-lived (`10`-minute) signed URLs (`GET /api/bookings/{booking}/deposit-proof/url`).

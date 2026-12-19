@@ -2,7 +2,7 @@
 
 ## Trigger
 
-A client with a `pending_deposit` booking transfers the required downpayment via bank or e-wallet and uploads the receipt before `hold_expires_at`.
+A client submits their 50% downpayment receipt on Step 5 of `/book` (within the 15-minute checkout lock) or on `/bookings/:id` (during checkout or within the 24-hour re-upload window).
 
 ## Sequence Diagram
 
@@ -10,43 +10,44 @@ A client with a `pending_deposit` booking transfers the required downpayment via
 sequenceDiagram
     participant Client as Client Browser
     participant API as apps/api
-    participant S3 as Private S3
+    participant Store as Private Storage (S3/R2 or Signed Local)
     participant DB as PostgreSQL
     participant Admin as Artist (Admin) Browser
     participant Queue as Queue Worker
 
     Client->>API: POST /api/bookings/{id}/deposit-proof/presign
-    API-->>Client: Presigned PUT URL + private object_key
-    Client->>S3: PUT receipt image/PDF
-    S3-->>Client: 200 OK
+    API-->>Client: Signed staging PUT URL + private/staging/deposits/... key
+    Client->>Store: PUT receipt image/PDF
+    Store-->>Client: 200 OK
     Client->>API: POST /api/bookings/{id}/deposit-proof (object_key, payment_reference)
-    API->>DB: Lock booking FOR UPDATE, verify pending_deposit & not expired
-    API->>DB: Insert deposit_proofs (pending), set booking status=pending_verification
-    API->>Queue: Notify Admin (NewDepositUploadedMail) and Client
+    API->>Store: Verify size & finfo magic bytes; promote to private/deposits/...
+    API->>DB: Lock booking FOR UPDATE, verify pending_deposit & unelapsed hold
+    API->>DB: Insert deposit_proofs (pending), status=pending_verification, hold_expires_at=null
+    API->>Queue: Notify Admin (/admin/bookings?inspect={id}) and Client
     API-->>Client: 201 Created
 
     Admin->>API: GET /api/admin/bookings?status=pending_verification
     Admin->>API: GET /api/bookings/{id}/deposit-proof/url
-    API-->>Admin: 10-min Presigned GET URL
-    Admin->>S3: Inspect receipt image/PDF
+    API-->>Admin: 10-min Signed GET URL
+    Admin->>Store: Inspect receipt image/PDF
 
     alt Valid Receipt
         Admin->>API: POST /api/admin/bookings/{id}/deposit/approve
-        API->>DB: Set proof=approved, booking=confirmed
-        API->>Queue: Dispatch BookingConfirmedMail
+        API->>DB: Set proof=approved, booking=confirmed, hold_expires_at=null
+        API->>Queue: Dispatch Confirmed email
     else Blurry / Incomplete Receipt
-        Admin->>API: POST /api/admin/bookings/{id}/deposit/request-reupload (reason)
-        API->>DB: Set proof=rejected, booking=pending_deposit (+new hold_expires_at)
-        API->>Queue: Dispatch DepositReuploadRequestedMail
-    else Fraudulent / Rejected Booking
+        Admin->>API: POST /api/admin/bookings/{id}/deposit/request-reupload (rejection_reason)
+        API->>DB: Set proof=rejected (rejection_reason), booking=pending_deposit (+24h hold)
+        API->>Queue: Dispatch Re-upload Requested email
+    else Invalid / Declined Booking
         Admin->>API: POST /api/admin/bookings/{id}/decline (reason)
-        API->>DB: Set proof=rejected, booking=declined_by_admin (slot freed)
-        API->>Queue: Dispatch BookingDeclinedMail
+        API->>DB: Set pending proofs=rejected, booking=declined_by_admin (slot freed)
+        API->>Queue: Dispatch Declined email
     end
 ```
 
 ## Concurrency & Edge-Case Guards
 
-- `apps/api` acquires a `SELECT ... FOR UPDATE` lock on the booking row when recording the receipt, preventing a race condition where the hold-expiration command expires the booking mid-upload.
-- Only `pending_deposit` bookings with `hold_expires_at > now()` accept new receipt uploads.
-- Rejecting a proof without a clear `rejection_reason` is blocked at request validation (`422`).
+- Staging objects only promote into immutable `private/deposits/...` paths after magic-byte MIME and byte-bound validation succeed; if database commit fails after promotion, the promoted destination object is deleted in rollback.
+- `DepositVerificationService` locks the booking row (`SELECT ... FOR UPDATE`) and checks `assertNotExpiredHold()` (`409` if elapsed), preventing concurrent upload vs. hold-expiration races.
+- Rejecting a proof requires a non-empty `rejection_reason` (`max:1000`, `422` otherwise) and grants 24 hours (`reupload_hold_hours = 24`) for the client to upload a replacement from `/bookings/:id`.

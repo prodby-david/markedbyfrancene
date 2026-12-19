@@ -2,19 +2,12 @@
 
 ## Scope
 
-Covers public catalog browsing and Artist (Admin) management of home-service makeup packages, optional add-ons, location-based transportation fees, and monetary formatting in `PHP`.
+Covers public presentation and admin management of makeup packages, scoped/global add-ons, Philippine Peso integer centavo arithmetic, and server-authoritative booking pricing.
 
 ## Requirements
 
-- **FR-CAT-01 — Public Service Listing:** Guests and clients can browse active home-service packages ordered by display order, showing title, category, description, duration in minutes, base price, and required deposit amount.
-- **FR-CAT-02 — Service Management (Admin):** Artist (Admin) can create, update, reorder, activate, and deactivate services. Deactivating a service hides it from new bookings without modifying historical reservations.
-- **FR-CAT-03 — Add-Ons and Extra Headcounts:** Services can associate optional add-ons (such as hair styling, extra entourage heads, or early-call fees) with per-unit price, optional quantity bounds (`min_qty`, `max_qty`), and additional minutes added to appointment duration.
-- **FR-CAT-04 — Location-Based Transportation Fee:** All services are exclusively home-service / on-location. Transportation fees are not tied to individual service packages; instead, `travel_fee_centavos` (default `0`) is recorded on the booking when applicable based on the client's service address and added to the remaining balance.
-- **FR-CAT-05 — Integer Centavos Storage:** All prices, deposit amounts, add-on unit prices, and travel fees are stored and calculated in integer PHP centavos (`100 centavos = PHP 1.00`).
-- **FR-CAT-06 — Booking Price Breakdown Preview:** Selecting a service and add-ons with quantities returns an accurate breakdown of base price, add-on subtotals, estimated total price, and required downpayment deposit, with a clear note that any location-based transportation fee is calculated per address and settled on session day.
-
-## Acceptance Criteria
-
-- Inactive services and inactive add-ons return HTTP `422` if submitted on a new booking request.
-- Existing bookings keep their snapshotted pricing even after the Artist (Admin) edits or deactivates the underlying service or add-on.
-- All monetary computations yield exact integer totals with zero floating-point drift.
+- **FR-CAT-01 — Public Catalog Discovery:** Unauthenticated visitors browse active services (`GET /api/services`, `GET /api/services/{slug}`) ordered by `sort_order`, including active scoped (`service_id = service.id`) and global (`service_id = null`) add-ons plus read-only 50% `deposit_centavos` preview.
+- **FR-CAT-02 — Admin Service Management:** Only `admin` may create, edit, toggle active status, reorder (`SortOrderService`), or delete services (`duration_minutes` `1..720`, `base_price_centavos >= 0`). Deletion rejects packages referenced by bookings with HTTP `409` (`204 No Content` otherwise).
+- **FR-CAT-03 — Service Add-Ons:** Only `admin` may manage scoped or global add-ons (`price_centavos >= 0`, `extra_minutes` `0..480`, `max_quantity` `1..50`; `409` on delete if referenced by `booking_addons`).
+- **FR-CAT-04 — Authoritative Centavo Arithmetic & 50% Deposit Rule:** All prices compute server-side in integer centavos via `PricingService`, setting `deposit_required_centavos = intdiv(max(0, total_centavos) + 1, 2)` across `base_price_centavos + addons_total_centavos + travel_fee_centavos`.
+- **FR-CAT-05 — Initial Estimate vs. Official Fee:** When a client supplies `estimated_one_way_fare_centavos` at checkout, initial `travel_fee_centavos = estimated_one_way_fare_centavos * 2` (`travel_fee_confirmed_at = null`) until the Artist confirms the official fee via `PATCH /api/admin/bookings/{booking}/travel-fee`.

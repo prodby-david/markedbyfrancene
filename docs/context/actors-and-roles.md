@@ -4,38 +4,34 @@
 
 | Actor | Auth Requirement | Primary Goal |
 | :--- | :--- | :--- |
-| Guest Visitor | Unauthenticated | Browse portfolio looks, services, pricing, and verified testimonials. |
-| Registered Client | Authenticated (`role = client`) | Reserve time slots, upload deposit proof, attach inspiration photos, reschedule/cancel, and submit reviews. |
-| Artist / Admin (Francene) | Authenticated (`role = admin`) | Solo makeup artist and platform administrator managing catalog, availability, deposit verification, appointment outcomes, portfolio, and review visibility. |
-| Queue Worker and Scheduler | Internal system process | Expire unpaid slot holds, dispatch queued emails, and schedule appointment reminders. |
+| Guest Visitor | Unauthenticated | Browse curated landing page looks, active services, and PHP pricing. |
+| Registered Client | Authenticated (`role = client`) | Complete the 5-step `/book` checkout, upload 50% deposit receipt + optional inspo photos, track status, and cancel within cutoff rules. |
+| Artist / Admin (Francene) | Authenticated (`role = admin`) | Solo makeup artist and administrator managing catalog, weekly hours, single-date overrides, deposit verification, travel fees, reschedules, and appointment outcomes. |
+| Queue Worker and Scheduler | Internal system process | Expire elapsed checkout/re-upload holds, prune abandoned private media, dispatch queued emails, and send 24-hour reminders. |
 
 ## Detailed Role Boundaries
 
 ### Guest Visitor
 
-- Views public landing pages, service packages, add-on options, and public portfolio items.
-- Views approved client testimonials.
-- Must register or sign in before creating a reservation or viewing personal booking history.
+- Views public editorial landing page (`/`), service menu (`/services`), and legal policies (`/terms`, `/privacy`).
+- Must register or sign in (`/register`, `/login`) and verify email before entering `/book` or managing personal bookings.
 
 ### Registered Client
 
-- Manages own account profile and authentication session.
-- Inspects open appointment slots for a selected service and add-ons.
-- Creates bookings, uploads deposit proof receipts, and attaches optional makeup inspiration images.
-- Cancels or reschedules own bookings when permitted by status and cutoff rules.
-- Submits one review per `completed` booking.
+- Manages own account profile (`/profile`, client-guarded) and authentication session.
+- Selects a service, home/venue address, add-ons, optional one-way ride-hailing fare estimate, and open slot on `/book` (holding at most one unpaid initial checkout lock at a time).
+- Uploads 50% deposit proof receipts and up to `5` optional makeup inspiration photos directly during Step 5 of checkout or on `/bookings/:id` (including during an admin-requested 24-hour re-upload window).
+- Cancels own active bookings (enforcing 48-hour lead-time cutoff on `confirmed` bookings).
 - Cannot inspect other clients' bookings, receipts, or inspiration images.
 
 ### Artist / Admin (Francene)
 
-- Full operational control over services, add-ons, weekly working hours, blackout dates, and date overrides.
-- Reviews `pending_verification` bookings and inspects private deposit receipts via short-lived signed URLs.
-- Approves bookings (`confirmed`), requests receipt re-uploads, or declines bookings (`declined_by_admin`).
-- Marks confirmed appointments as `completed` or `no_show`, and can cancel or reschedule bookings overriding client cutoffs.
-- Uploads/archives portfolio items and moderates public visibility of client reviews.
+- Full operational control over services, add-ons, weekly recurring working hours, and single-date overrides/blackouts.
+- Reviews reservations via `/admin/bookings` (`pending_verification` filter and inspection drawer) and inspects private deposit receipts via 10-minute signed URLs.
+- Approves deposits (`confirmed`), requests receipt re-uploads with required `rejection_reason` (granting a 24-hour re-upload hold), or declines bookings (`declined_by_admin`).
+- Sets/confirms official round-trip `travel_fee_centavos`, reschedules non-terminal bookings, and marks confirmed appointments `completed` or `no_show`.
 
 ### Background Queue Worker and Scheduler
 
-- Executes asynchronous jobs without blocking HTTP request latency.
-- Periodically scans `pending_deposit` bookings whose `hold_expires_at` timestamp has elapsed and marks them `expired`.
-- Sends transactional booking emails and pre-appointment reminders idempotently.
+- Executes asynchronous jobs without blocking HTTP responses.
+- Runs `bookings:expire-holds` every minute, `bookings:send-24h-reminders` every 15 minutes, and `media:prune-orphans` daily with overlap locks.

@@ -2,14 +2,14 @@
 
 ## Scope
 
-Defines authentication transport protections, authorization isolation, private media security, input hygiene, and abuse controls across `apps/web` and `apps/api`.
+Defines cookie authentication, bearer rejection, CORS/proxy controls, private storage isolation, staging-to-immutable upload hygiene, rate limits, and secret protection.
 
 ## Requirements
 
-- **NFR-SEC-01 — Credentialed Cookie & CSRF Protection:** All authenticated API traffic uses HTTPS, HTTP-only SameSite session cookies via Laravel Sanctum stateful SPA middleware, and CSRF token verification (`X-XSRF-TOKEN`) on state-changing routes.
-- **NFR-SEC-02 — Strict CORS Policy:** `config/cors.php` enables `supports_credentials = true` and explicitly restricts `allowed_origins` to `env('FRONTEND_URL')`. Wildcard origins (`*`) are forbidden.
-- **NFR-SEC-03 — Authorization Policies:** Every resource endpoint enforces Laravel Policies or middleware guards verifying ownership (`booking.user_id === auth.id`) or `admin` role before returning or mutating data.
-- **NFR-SEC-04 — Private Object Storage Isolation:** Deposit receipts and client inspiration images reside under private S3 keys with public access blocked. Access occurs solely via API-authorized presigned URLs expiring within `5–15` minutes.
-- **NFR-SEC-05 — Upload Hygiene:** File uploads enforce strict server-side MIME/signature checks, size caps, and randomized UUID storage keys (never trusting client filenames or extensions directly in paths).
-- **NFR-SEC-06 — Rate Limiting:** Login, registration, password reset, open-slot queries, and upload URL issuance apply Laravel rate limiters (`throttle`) to mitigate brute-force and resource exhaustion attacks.
-- **NFR-SEC-07 — Secret Hygiene:** Credentials, S3 keys, database URLs, and app keys live strictly in environment configuration and are never committed or exposed in API payloads or frontend bundles.
+- **NFR-SEC-01 — Cookie-Only Sanctum Sessions & CSRF Protection:** Authenticated API calls require HTTPS, HTTP-only SameSite cookies, and CSRF validation (`X-XSRF-TOKEN`). Bearer personal access tokens are explicitly rejected via `Sanctum::getAccessTokenFromRequestUsing` (`401`). CSRF exemption applies strictly to HMAC-signed `storage/private-upload/*`.
+- **NFR-SEC-02 — Strict CORS & Proxy Headers:** `config/cors.php` enables `supports_credentials = true` and trims `FRONTEND_URL` with zero wildcard origins. `bootstrap/app.php` trusts configured proxies while excluding `X-Forwarded-Host`.
+- **NFR-SEC-03 — Authorization Policies:** Every resource endpoint enforces `BookingPolicy` or `role` middleware verifying ownership or `admin` role.
+- **NFR-SEC-04 — Staging-to-Immutable Storage Isolation:** Receipts and inspo photos upload only into `private/staging/...`, cannot overwrite existing keys (`409`), stay unservable from public/local filesystem endpoints (`'serve' => false`), and promote on verification to immutable `private/...` paths accessible via 10-minute signed URLs (`Cache-Control: private, no-store`, `X-Content-Type-Options: nosniff`).
+- **NFR-SEC-05 — Upload Hygiene:** `MediaPresignService` enforces UUID key structure, disk existence, bounded `max_upload_bytes` (`5 MB`), and `finfo` magic-byte inspection (`8192`-byte read cap). Invalid uploads are deleted immediately.
+- **NFR-SEC-06 — Rate Limiting:** Login, registration, password reset (`auth-password` email+IP + IP), verification links, booking writes, upload presigns (`upload-presign`), and public catalog reads enforce explicit Laravel rate limiters.
+- **NFR-SEC-07 — Secret & Seeder Hygiene:** Credentials live exclusively in `.env` (never committed or read into code), and `DatabaseSeeder` guards fixture seeding to `local` and `testing` environments.

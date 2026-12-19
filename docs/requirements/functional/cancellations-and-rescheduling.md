@@ -2,19 +2,17 @@
 
 ## Scope
 
-Covers self-service client cancellation and rescheduling rules, configurable notice-window cutoffs, Artist (Admin) overrides, and slot release/re-lock behavior.
+Covers client self-service cancellation rules and Artist (Admin) reschedule and decline overrides. (Client self-rescheduling was deferred to post-v1 per [ADR 0003](../../adr/0003-lean-v1-moscow-scope-cut.md).)
 
 ## Requirements
 
-- **FR-CAN-01 — Client Cancellation Rules:** Clients can cancel their own booking when status is `pending_deposit`, `pending_verification`, or `confirmed`, provided `start_at` is still beyond the configured cancellation cutoff window (for example, at least 48 hours prior for `confirmed` bookings; `pending_deposit` and `pending_verification` can be cancelled any time prior to appointment).
-- **FR-CAN-02 — Client Cancellation Cutoff Enforcement:** Attempting a self-service client cancellation on a `confirmed` booking inside the cutoff window is rejected with HTTP `422` and instructs the client to contact the Artist (Admin) directly.
-- **FR-CAN-03 — Client Rescheduling Rules:** Clients can reschedule a `pending_deposit`, `pending_verification`, or `confirmed` booking to a new valid open slot before the reschedule cutoff window, preserving the existing booking ID and prior deposit status while re-validating availability and atomically swapping the occupied window.
-- **FR-CAN-04 — Reschedule Limit:** System enforces a configurable maximum number of client-initiated reschedules per booking (for example, `1` or `2` reschedules) to prevent indefinite slot churning.
-- **FR-CAN-05 — Admin Cancellation and Reschedule Override:** Artist (Admin) can cancel (`declined_by_admin`) or reschedule any non-terminal booking regardless of cutoff window or reschedule count, with an optional administrative reason note.
-- **FR-CAN-06 — Immediate Slot Release:** Cancellation transitions the booking to `cancelled_by_client` or `declined_by_admin` and immediately excludes it from active slot locks.
+- **FR-CAN-01 — Client Cancellation Rules:** Owning clients can cancel active (`pending_deposit` with unelapsed hold, `pending_verification`, or `confirmed`) bookings with an optional reason (`POST /api/bookings/{booking}/cancel`). Unpaid checkout holds and unapproved submissions can be cancelled any time prior to the session; `confirmed` bookings require `start_at - now() >= 48 hours` (`client_cutoff_hours = 48`).
+- **FR-CAN-02 — Client Cutoff and Expired-Hold Guards:** Self-cancelling a `confirmed` booking inside the 48-hour cutoff fails with HTTP `422` instructing the client to contact the Artist; self-cancelling an already-elapsed `pending_deposit` hold returns HTTP `409`.
+- **FR-CAN-03 — Admin Rescheduling (`POST /api/admin/bookings/{booking}/reschedule`):** Artist (Admin) can move any non-terminal booking whose hold has not expired (`409` on expired hold) to a valid working-window slot (via `start_at` ISO timestamp or `date` + `start_time`), bypassing client cutoffs while enforcing server working hours and overlap/GiST exclusion locks.
+- **FR-CAN-04 — Admin Decline / Cancellation (`POST /api/admin/bookings/{booking}/decline`):** Artist (Admin) declines or cancels any non-terminal, un-expired booking with required `reason` (`max:1000`), transitioning to `declined_by_admin` and immediately releasing the slot.
 
 ## Acceptance Criteria
 
-- Rescheduling executes inside a database transaction: if the newly selected slot fails the overlap check, the original slot remains unchanged and HTTP `409` is returned.
-- Cancelling a booking releases its occupied window immediately in subsequent open-slot queries.
+- Cancelling or declining transitions the booking immediately and frees `[occupied_start_at, occupied_end_at)` in subsequent slot queries.
+- Admin rescheduling rolls back cleanly with HTTP `409 Conflict` if the target slot overlaps another active booking.
 - Terminal bookings (`completed`, `expired`, `cancelled_by_client`, `declined_by_admin`, `no_show`) cannot be cancelled or rescheduled.

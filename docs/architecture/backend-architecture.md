@@ -3,35 +3,42 @@
 ## Technology Stack
 
 - **Framework & Runtime:** Laravel 13 (`^13.0`), PHP `^8.3`, Laravel Sanctum 4 (`^4.0`).
-- **Bootstrap & Routing:** Configuration lives in `bootstrap/app.php` (routing, stateful API middleware, exception rendering) and `routes/api.php` (`/api/*` endpoints). `routes/web.php` remains minimal.
-- **Database & Queue:** PostgreSQL (`pgsql` PDO driver in dev/prod; `:memory:` SQLite available in default `phpunit.xml` or PostgreSQL test database for GiST constraint tests). Queues and sessions use database or Redis drivers as configured by environment.
+- **Bootstrap & Routing:** Configuration lives in `bootstrap/app.php` (trusted proxy headers excluding `X-Forwarded-Host`, stateful API middleware, `role` alias, CSRF exception strictly for `storage/private-upload/*`, and JSON exception rendering on `api/*`), `routes/api.php` (`/api/*` JSON endpoints), `routes/web.php` (liveness `/` + HMAC-signed `local` private upload/view routes), and `routes/console.php` (scheduler).
+- **Database & Queue:** PostgreSQL (`pgsql` PDO driver in dev/prod; `:memory:` SQLite supported in default PHPUnit suites). Queues and sessions use database or Redis drivers as configured by environment.
 
-## Layered Application Structure
+## Application Structure
 
 ```text
 apps/api/app/
-├── Console/Commands/       # Scheduled commands (expire holds, queue reminders)
-├── Enums/                  # PHP BackedEnums (BookingStatus, UserRole, ProofStatus)
+├── Console/Commands/       # PruneOrphanPrivateMediaCommand, SendBookingRemindersCommand
+├── Enums/                  # BookingStatus, DepositProofStatus, ServiceCategory, UserRole
+├── Exceptions/             # ConflictException (HTTP 409 + structured field errors)
 ├── Http/
-│   ├── Controllers/Api/    # Thin HTTP controllers (client + admin namespaces)
-│   ├── Requests/           # FormRequest validation and input normalization
-│   └── Resources/          # Eloquent API Resources shaping explicit JSON payloads
-├── Mail/                   # Mailable / Notification templates
+│   ├── Controllers/        # Controller, LocalPrivateMediaController, Api/* & Api/Admin/*
+│   ├── Middleware/         # EnsureUserHasRole
+│   ├── Requests/           # Admin/, Auth/, Availability/, Booking/, Profile/, Concerns/
+│   └── Resources/          # API Resources (*Resource.php)
+├── Mail/                   # BookingLifecycleMail
 ├── Models/                 # Eloquent models with #[Fillable], #[Hidden], and casts()
-├── Policies/               # Authorization rules (BookingPolicy, ReviewPolicy, etc.)
-└── Services/               # Domain services:
-    ├── AvailabilityService.php
-    ├── BookingService.php
-    ├── DepositVerificationService.php
-    ├── MediaPresignService.php
-    └── PricingService.php
+├── Policies/               # BookingPolicy
+├── Providers/              # AppServiceProvider (bearer token rejection, limiters, URLs)
+├── Services/
+│   ├── Availability/       # AvailabilityScheduleService, AvailabilityWindowCalculator,
+│   │                       # MonthlyScheduleService, ScheduleConflictService, SlotAvailabilityService
+│   ├── Booking/            # BookingInspoService, BookingLifecycleService, BookingNotificationService,
+│   │                       # BookingService, BookingTransactionGuard
+│   ├── Catalog/            # ServiceCatalogService
+│   ├── DepositVerificationService.php
+│   ├── MediaPresignService.php
+│   ├── PricingService.php
+│   └── SortOrderService.php
+└── Support/                # DatabaseErrorClassifier
 ```
 
 ## Layer Responsibilities
 
-- **Thin Controllers:** Parse validated `FormRequest` payloads, authorize via Policies or route middleware, invoke a single Service method, and wrap the result in an API Resource or status JSON response.
-- **FormRequests:** Validate structural input, MIME constraints, quantity bounds, and `Asia/Manila` date formats before controller invocation.
-- **Domain Services:** Encapsulate PostgreSQL transactions, `SELECT ... FOR UPDATE` row locks, integer centavo pricing computation, UTC interval math, and state machine transitions.
-- **API Resources:** Guarantee stable JSON response schemas independent of internal database columns, formatting monetary integer centavos and ISO-8601 UTC / `Asia/Manila` fields cleanly.
-- **Policies:** Enforce strict ownership (`$booking->user_id === $user->id`) and role checks (`$user->role === UserRole::Admin`) centrally.
-- **Scheduler & Queues:** Run `bookings:expire-holds` every minute and `bookings:send-reminders` periodically via Laravel's scheduler (`routes/console.php`), keeping HTTP responses fast.
+- **Thin Controllers:** Parse validated `FormRequest` payloads, authorize via `BookingPolicy` or `role` middleware, invoke one Service method, and return explicit Resources or status codes (`200`, `201`, `204`).
+- **FormRequests & Shared Traits:** `NormalizesTimeFields`, `PaginationRules`, and `AuthInputRules` keep structural rules DRY and enforce explicit formats (`!Y-m-d`, `!Y-m-d H:i`, UUID bounds, PH phone regex).
+- **Domain Services & Transaction Guards:** `BookingTransactionGuard` serializes booking slot creation (`acquireCalendarWriteLock()`), handles deadlock retries, enforces row locks (`withLockedBooking`), verifies hold deadlines (`assertNotExpiredHold`), and validates cancellation cutoffs (`ensureOutsideClientCutoff`). `BookingService` enforces max 1 unpaid initial checkout hold per client and server-authoritative centavo pricing.
+- **Database Error Translation:** `DatabaseErrorClassifier` maps PostgreSQL `23P01` exclusion constraints and unique violations to domain HTTP `409 Conflict` errors cleanly without brittle string matching.
+- **Scheduler & Queues:** `routes/console.php` schedules `bookings:expire-holds` every minute (`withoutOverlapping(5)`), `bookings:send-24h-reminders` every 15 minutes (`withoutOverlapping(15)`), and `media:prune-orphans` daily (`withoutOverlapping(60)`).

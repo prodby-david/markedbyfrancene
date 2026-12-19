@@ -2,15 +2,14 @@
 
 | Term | Definition |
 | :--- | :--- |
-| **Service** | A primary bookable makeup offering (for example, Bridal Glam, Debut Package, or Soft Glam) with a defined duration, base price, and required deposit amount. |
-| **Add-On** | An optional enhancement attached to a booking (for example, extra entourage headcount, hair styling, or early-call fee) that adds price and/or extra duration. |
+| **Service** | A primary bookable home-service makeup package (for example, Bridal, Debut, Soft Glam, or Editorial) with a defined duration, base price, and derived 50% deposit preview. |
+| **Add-On** | An optional enhancement attached to a booking (for example, extra entourage headcount or hair styling) that adds price and/or extra duration, scoped to one service or global (`service_id = null`). |
 | **Service Address** | Required client-supplied home, hotel, or event preparation address where the artist travels for the appointment. |
-| **Prep/Travel Buffer** | Non-bookable padding added before and after each home-service appointment's occupied window to cover transit, setup, and sanitation between clients. |
-| **Occupied Window** | The full UTC time interval `[occupied_start_at, occupied_end_at)` reserved on the artist's calendar, including service duration, add-on duration, and prep/travel buffers. |
-| **Slot Hold** | Temporary reservation lock granted immediately upon booking creation (`pending_deposit`) until `hold_expires_at`, preventing concurrent clients from claiming the same window. |
-| **Deposit Proof** | A private image or PDF receipt uploaded by a client showing bank transfer or e-wallet downpayment for admin verification. |
-| **Inspo Media** | Optional reference photos uploaded by a client on a booking to communicate desired makeup style, skin tone notes, or look inspiration. |
-| **Cutoff Window** | The minimum lead time prior to `start_at` required before an action is disallowed for clients (for example, minimum booking notice or self-service reschedule/cancel cutoff). |
-| **Centavos** | Minor currency unit of Philippine Peso (`PHP`), stored as signed/unsigned integers where `100` centavos equals `PHP 1.00` to avoid floating-point rounding errors. |
-| **Portfolio Item** | A curated makeup photograph and metadata record published by the Artist (Admin) to the public lookbook gallery. |
-| **Verified Review** | Client rating and feedback strictly tied to a single `completed` booking owned by that client. |
+| **Travel Allowance** | Post-session trailing buffer (`travel_buffer_before_minutes = 0`, `travel_buffer_after_minutes = 60`) appended to each booking's `occupied_end_at` so adjacent clients always have a 1-hour transit and sanitation gap. |
+| **Occupied Window** | The full UTC time interval `[occupied_start_at, occupied_end_at)` reserved on the artist's calendar (`[start_at, end_at + 60m)`). |
+| **Checkout Hold** | Temporary 15-minute reservation lock (`checkout_hold_minutes = 15`) granted upon Step 4 confirmation (`pending_deposit`) while the client submits the 50% deposit receipt on Step 5. Limited to one active unpaid initial checkout hold per client. |
+| **Re-Upload Hold** | Extended 24-hour window (`reupload_hold_hours = 24`) granted when the Artist rejects an unclear receipt and requests a re-upload (`pending_verification` -> `pending_deposit`). |
+| **Deposit Proof** | A private JPEG, PNG, WebP, or PDF receipt uploaded into staging, magic-byte verified, and promoted to an immutable private object key for admin verification. |
+| **Inspo Media** | Up to `5` optional reference photos uploaded privately on a booking to communicate desired makeup style and skin notes. |
+| **Cutoff Window** | The minimum lead time prior to `start_at` required before an action is disallowed (`min_notice_hours = 24` for new bookings; `client_cutoff_hours = 48` for client cancellation of `confirmed` bookings). |
+| **Centavos** | Minor integer currency unit of Philippine Peso (`PHP`), where `100` centavos equals `₱1.00`, avoiding floating-point rounding errors. |
