@@ -1,18 +1,23 @@
-import { CalendarCheck, Search } from 'lucide-react';
+import { CalendarCheck } from 'lucide-react';
 import { useCallback, useMemo, useState } from 'react';
 import { useSearchParams } from 'react-router';
-import { PortalEmptyState } from '../../../components/ui/PortalEmptyState';
-import { PortalPageHeader } from '../../../components/ui/PortalPageHeader';
-import { Skeleton } from '../../../components/ui/Skeleton';
-import { parseUuid } from '../../../lib/validation';
-import type { BookingStatus } from '../../../types/booking.types';
-import { AdminFilterPills } from '../components/AdminFilterPills';
+import { useDebouncedValue } from '../../../shared/hooks/useDebouncedValue';
+import { parseUuid } from '../../../shared/lib/validation';
+import type { BookingStatus } from '../../../shared/types/booking.types';
+import { PaginationControls } from '../../../shared/ui/PaginationControls';
+import { PortalEmptyState } from '../../../shared/ui/PortalEmptyState';
+import { PortalPageHeader } from '../../../shared/ui/PortalPageHeader';
+import { PortalSearchInput } from '../../../shared/ui/PortalSearchInput';
+import {
+  AdminBookingsSkeleton,
+  AdminBookingsTableBodySkeleton,
+} from '../components/bookings/AdminBookingsSkeleton';
 import { BookingsTable } from '../components/BookingsTable';
 import { BookingVerificationDrawer } from '../components/BookingVerificationDrawer';
-import { bookingStatusFilterOptions } from '../data/adminNavigation';
+import { bookingStatusFilterOptions } from '../constants/adminNavigation';
 import { useAdminBookingsQuery } from '../hooks/useAdminBookings';
-import { useAdminLoyaltyQuery } from '../hooks/useAdminLoyalty';
 import { useBookingDrawerActions } from '../hooks/useBookingDrawerActions';
+import { AdminFilterPills } from '../ui/AdminFilterPills';
 
 export function AdminBookingsPage() {
   const [searchParams, setSearchParams] = useSearchParams();
@@ -20,49 +25,60 @@ export function AdminBookingsPage() {
     'all',
   );
   const [searchQuery, setSearchQuery] = useState('');
-  const [selectedBookingId, setSelectedBookingId] = useState<string | null>(
-    null,
+  const [page, setPage] = useState(1);
+  const debouncedSearch = useDebouncedValue(searchQuery.trim(), 250);
+
+  const activeSelectedBookingId = parseUuid(searchParams.get('inspect'));
+
+  const selectBooking = useCallback(
+    (bookingId: string) => {
+      setSearchParams(
+        (prev) => {
+          const next = new URLSearchParams(prev);
+          next.set('inspect', bookingId);
+          return next;
+        },
+        { replace: true },
+      );
+    },
+    [setSearchParams],
   );
 
-  const activeSelectedBookingId =
-    selectedBookingId ?? parseUuid(searchParams.get('inspect'));
-
   const clearSelectedBooking = useCallback(() => {
-    setSelectedBookingId(null);
-    if (searchParams.has('inspect')) {
-      const next = new URLSearchParams(searchParams);
-      next.delete('inspect');
-      setSearchParams(next, { replace: true });
-    }
-  }, [searchParams, setSearchParams]);
+    setSearchParams(
+      (prev) => {
+        if (!prev.has('inspect')) {
+          return prev;
+        }
+        const next = new URLSearchParams(prev);
+        next.delete('inspect');
+        return next;
+      },
+      { replace: true },
+    );
+  }, [setSearchParams]);
 
-  const { data: allBookings = [] } = useAdminBookingsQuery();
   const {
-    data: bookings = [],
+    data: bookingsPage,
     isLoading,
+    isFetching,
     isError,
     refetch,
   } = useAdminBookingsQuery({
     status: statusFilter,
-    search: searchQuery,
+    search: debouncedSearch || undefined,
+    page,
+    per_page: 25,
   });
-  const { data: loyalty } = useAdminLoyaltyQuery();
+  const bookings = bookingsPage?.data ?? [];
+  const meta = bookingsPage?.meta;
+  const totalBookingsCount = meta?.status_counts.all ?? 0;
 
   const drawerProps = useBookingDrawerActions(
-    allBookings,
+    bookings,
     activeSelectedBookingId,
-    loyalty,
     clearSelectedBooking,
   );
-
-  const statusCounts = useMemo(() => {
-    const map = new Map<string, number>();
-    map.set('all', allBookings.length);
-    for (const booking of allBookings) {
-      map.set(booking.status, (map.get(booking.status) ?? 0) + 1);
-    }
-    return map;
-  }, [allBookings]);
 
   const visibleStatusOptions = useMemo(() => {
     const coreStatuses = new Set<BookingStatus | 'all'>([
@@ -72,13 +88,14 @@ export function AdminBookingsPage() {
       'confirmed',
       'completed',
     ]);
+    const counts = meta?.status_counts;
     return bookingStatusFilterOptions.filter(
       (option) =>
         coreStatuses.has(option.value) ||
         option.value === statusFilter ||
-        (statusCounts.get(option.value) ?? 0) > 0,
+        ((counts?.[option.value] ?? 0) > 0),
     );
-  }, [statusCounts, statusFilter]);
+  }, [meta?.status_counts, statusFilter]);
 
   const hasActiveFilters =
     statusFilter !== 'all' || searchQuery.trim().length > 0;
@@ -94,24 +111,15 @@ export function AdminBookingsPage() {
         <PortalEmptyState
           icon={<CalendarCheck className="h-4 w-4" aria-hidden="true" />}
           title="Can't load bookings right now"
-          description="Check your internet connection and tap Try again."
-          actionLabel="Try again"
+          description="Check your internet connection and reload your bookings."
+          actionLabel="Reload bookings"
           onAction={() => {
             void refetch();
           }}
         />
-      ) : isLoading ? (
-        <section
-          aria-label="Loading bookings"
-          className="overflow-hidden rounded-lg border border-border-warm/85 bg-cream"
-        >
-          <div className="space-y-3 p-4 sm:p-5">
-            {Array.from({ length: 5 }, (_, index) => (
-              <Skeleton key={index} className="h-16 w-full" />
-            ))}
-          </div>
-        </section>
-      ) : allBookings.length === 0 ? (
+      ) : isLoading && !bookingsPage ? (
+        <AdminBookingsSkeleton />
+      ) : totalBookingsCount === 0 && !hasActiveFilters ? (
         <PortalEmptyState
           icon={<CalendarCheck className="h-4 w-4" aria-hidden="true" />}
           title="No client bookings yet"
@@ -122,29 +130,24 @@ export function AdminBookingsPage() {
       ) : (
         <section
           aria-label="Bookings list"
-          className="overflow-hidden rounded-lg border border-border-warm/85 bg-cream"
+          className="overflow-hidden rounded-lg border border-border-warm/70 bg-cream"
         >
-          <div className="space-y-3 border-b border-border-warm/75 bg-cream p-4 sm:px-5">
+          <div className="space-y-3.5 border-b border-border-warm/60 bg-cream px-4 py-4 sm:px-5">
             <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-              <div className="relative w-full max-w-md">
-                <Search
-                  className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-taupe"
-                  aria-hidden="true"
-                />
-                <label htmlFor="admin-bookings-search" className="sr-only">
-                  Search bookings by client name, booking code, or service
-                </label>
-                <input
-                  id="admin-bookings-search"
-                  type="search"
-                  value={searchQuery}
-                  onChange={(event) => setSearchQuery(event.target.value)}
-                  placeholder="Search client name, booking code, or service"
-                  className="h-10 w-full rounded-md border border-border-warm bg-cream pl-9 pr-4 text-base text-espresso caret-rosewood placeholder:text-taupe active:border-rosewood focus-visible:outline-2 focus-visible:outline-offset-[-3px] focus-visible:outline-rosewood disabled:cursor-not-allowed disabled:opacity-55 sm:text-sm"
-                />
-              </div>
+              <PortalSearchInput
+                id="admin-bookings-search"
+                label="Search bookings by client name, booking code, or service"
+                value={searchQuery}
+                onChange={(event) => {
+                  setSearchQuery(event.target.value);
+                  setPage(1);
+                }}
+                placeholder="Search client name, booking code, or service"
+                className="w-full max-w-md"
+              />
               <p className="text-xs font-medium text-taupe tabular-nums">
-                Showing {bookings.length} of {allBookings.length} bookings
+                Showing {bookings.length} of {meta?.total ?? bookings.length}{' '}
+                bookings
               </p>
             </div>
 
@@ -152,12 +155,17 @@ export function AdminBookingsPage() {
               ariaLabel="Filter bookings by status"
               options={visibleStatusOptions}
               activeValue={statusFilter}
-              onChange={setStatusFilter}
-              getCount={(value) => statusCounts.get(value) ?? 0}
+              onChange={(nextStatus) => {
+                setStatusFilter(nextStatus);
+                setPage(1);
+              }}
+              getCount={(value) => meta?.status_counts[value] ?? 0}
             />
           </div>
 
-          {bookings.length === 0 && hasActiveFilters ? (
+          {isLoading ? (
+            <AdminBookingsTableBodySkeleton />
+          ) : bookings.length === 0 && hasActiveFilters ? (
             <PortalEmptyState
               framed={false}
               icon={<CalendarCheck className="h-4 w-4" aria-hidden="true" />}
@@ -167,13 +175,21 @@ export function AdminBookingsPage() {
               onAction={() => {
                 setStatusFilter('all');
                 setSearchQuery('');
+                setPage(1);
               }}
             />
           ) : (
-            <BookingsTable
-              bookings={bookings}
-              onInspectBooking={(booking) => setSelectedBookingId(booking.id)}
-            />
+            <>
+              <BookingsTable
+                bookings={bookings}
+                onInspectBooking={(booking) => selectBooking(booking.id)}
+              />
+              <PaginationControls
+                meta={meta}
+                isFetching={isFetching}
+                onPageChange={setPage}
+              />
+            </>
           )}
         </section>
       )}

@@ -5,11 +5,19 @@ import {
   fetchAdminSchedule,
   saveAdminAvailabilityOverride,
   saveAdminWeeklyRules,
-} from '../../../api/admin.api';
+} from '../../../api/adminSchedule.api';
 import { adminQueryKeys, catalogQueryKeys } from '../../../api/queryKeys';
-import { useAuthUser } from '../../../hooks/useAuthUser';
-import { notifyApiError, notifyInfo, notifySuccess } from '../../../lib/toast';
-import type { ScheduleConflictBooking } from '../../../types/admin.types';
+import { useAuthUser } from '../../../shared/hooks/useAuthUser';
+import {
+  notifyApiError,
+  notifyInfo,
+  notifySuccess,
+} from '../../../shared/lib/toast';
+import type {
+  AdminSchedulePayload,
+  AvailabilityRuleInput,
+  ScheduleConflictBooking,
+} from '../../../shared/types/admin.types';
 
 export function useAdminSchedule() {
   const queryClient = useQueryClient();
@@ -23,18 +31,46 @@ export function useAdminSchedule() {
     staleTime: 30_000,
   });
 
-  const invalidateSchedule = async () => {
+  const invalidateSchedule = useCallback(async () => {
     await Promise.all([
       queryClient.invalidateQueries({ queryKey: adminQueryKeys.schedule }),
       queryClient.invalidateQueries({
         queryKey: catalogQueryKeys.availabilityPrefix,
       }),
     ]);
-  };
+  }, [queryClient]);
 
   const saveRulesMutation = useMutation({
     mutationFn: saveAdminWeeklyRules,
-    onSuccess: async (result) => {
+    onMutate: async (nextRules: AvailabilityRuleInput[]) => {
+      await queryClient.cancelQueries({ queryKey: adminQueryKeys.schedule });
+      const previous = queryClient.getQueryData<AdminSchedulePayload>(
+        adminQueryKeys.schedule,
+      );
+      if (previous) {
+        queryClient.setQueryData<AdminSchedulePayload>(
+          adminQueryKeys.schedule,
+          {
+            ...previous,
+            rules: nextRules.map((rule) => {
+              const existing = previous.rules.find(
+                (item) => item.day_of_week === rule.day_of_week,
+              );
+              return {
+                id:
+                  rule.id ?? existing?.id ?? `optimistic-day-${rule.day_of_week}`,
+                day_of_week: rule.day_of_week,
+                start_time: rule.start_time,
+                end_time: rule.end_time,
+                is_active: rule.is_active,
+              };
+            }),
+          },
+        );
+      }
+      return { previous };
+    },
+    onSuccess: (result) => {
       setConflicts(result.conflicts);
       if (result.conflicts.length > 0) {
         notifyInfo(
@@ -44,41 +80,78 @@ export function useAdminSchedule() {
       } else {
         notifySuccess(
           'Weekly hours saved',
-          'Open booking slots now reflect your updated Asia/Manila schedule.',
+          'Open booking slots now reflect your updated schedule.',
         );
       }
-      await invalidateSchedule();
     },
-    onError: (error) => notifyApiError('Unable to save weekly hours', error),
+    onError: (error, _variables, context) => {
+      if (context?.previous) {
+        queryClient.setQueryData(adminQueryKeys.schedule, context.previous);
+      }
+      notifyApiError('Unable to save weekly hours', error);
+    },
+    onSettled: invalidateSchedule,
   });
 
-  const saveOverrideMutation = useMutation({
+  const saveDateScheduleMutation = useMutation({
     mutationFn: saveAdminAvailabilityOverride,
     onSuccess: async (result, payload) => {
       setConflicts(result.conflicts);
       if (result.conflicts.length > 0) {
         notifyInfo(
-          'Date override saved with booking notices',
+          'Date schedule saved with booking notices',
           `${result.conflicts.length} existing reservation(s) remain protected.`,
         );
       } else {
         notifySuccess(
-          'Date override saved',
+          'Date schedule saved',
           `Schedule updated for ${payload.date}.`,
         );
       }
       await invalidateSchedule();
     },
-    onError: (error) => notifyApiError('Unable to save date override', error),
+    onError: (error) => notifyApiError('Unable to save date schedule', error),
   });
 
-  const deleteOverrideMutation = useMutation({
+  const resetDateScheduleMutation = useMutation({
     mutationFn: deleteAdminAvailabilityOverride,
-    onSuccess: async () => {
-      notifySuccess('Date override removed');
-      await invalidateSchedule();
+    onMutate: async (overrideId: string) => {
+      await queryClient.cancelQueries({ queryKey: adminQueryKeys.schedule });
+      const previous = queryClient.getQueryData<AdminSchedulePayload>(
+        adminQueryKeys.schedule,
+      );
+      if (previous) {
+        queryClient.setQueryData<AdminSchedulePayload>(
+          adminQueryKeys.schedule,
+          {
+            ...previous,
+            overrides: previous.overrides.filter(
+              (item) => item.id !== overrideId,
+            ),
+          },
+        );
+      }
+      return { previous };
     },
-    onError: (error) => notifyApiError('Unable to remove date override', error),
+    onSuccess: (result) => {
+      const nextConflicts = result.conflicts ?? [];
+      setConflicts(nextConflicts);
+      if (nextConflicts.length > 0) {
+        notifyInfo(
+          'Date reset with booking notices',
+          `${nextConflicts.length} existing reservation(s) remain protected.`,
+        );
+      } else {
+        notifySuccess('Date reset to weekly hours');
+      }
+    },
+    onError: (error, _variables, context) => {
+      if (context?.previous) {
+        queryClient.setQueryData(adminQueryKeys.schedule, context.previous);
+      }
+      notifyApiError('Unable to reset date schedule', error);
+    },
+    onSettled: invalidateSchedule,
   });
 
   const dismissConflicts = useCallback(() => {
@@ -87,16 +160,16 @@ export function useAdminSchedule() {
 
   const isMutating =
     saveRulesMutation.isPending ||
-    saveOverrideMutation.isPending ||
-    deleteOverrideMutation.isPending;
+    saveDateScheduleMutation.isPending ||
+    resetDateScheduleMutation.isPending;
 
   return {
     ...query,
     conflicts,
     dismissConflicts,
     saveRulesMutation,
-    saveOverrideMutation,
-    deleteOverrideMutation,
+    saveDateScheduleMutation,
+    resetDateScheduleMutation,
     isMutating,
   };
 }

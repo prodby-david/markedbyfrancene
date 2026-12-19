@@ -1,90 +1,70 @@
 import { useCallback, useEffect, useState } from 'react';
 import { useLocation } from 'react-router';
-import { useBodyScrollLock } from '../../../hooks/useBodyScrollLock';
-import { useEscapeKey } from '../../../hooks/useEscapeKey';
+import { usePortalSidebar } from '../../../shared/hooks/usePortalSidebar';
+import type { UseAdminSidebarReturn } from '../types/adminNav.types';
 
-export function useAdminSidebar() {
-  const { pathname } = useLocation();
-  const [openedMobilePath, setOpenedMobilePath] = useState<string | null>(null);
-  const [openedQuickJumpPath, setOpenedQuickJumpPath] = useState<string | null>(
-    null,
-  );
-  const [isCollapsed, setIsCollapsed] = useState(false);
+const ADMIN_SIDEBAR_STORAGE_KEY = 'mbf-admin-sidebar-collapsed';
 
-  const isMobileOpen = openedMobilePath === pathname;
-  const isQuickJumpOpen = openedQuickJumpPath === pathname;
+export function useAdminSidebar(): UseAdminSidebarReturn {
+  const { key: locationKey } = useLocation();
+  const {
+    isCollapsed,
+    toggleCollapsed,
+    isMobileOpen,
+    openMobile: openPortalMobile,
+    closeMobile,
+    toggleMobile: togglePortalMobile,
+  } = usePortalSidebar({
+    storageKey: ADMIN_SIDEBAR_STORAGE_KEY,
+    enableCollapseShortcut: true,
+  });
+
+  const [quickJumpLocationKey, setQuickJumpLocationKey] = useState<
+    string | null
+  >(null);
+  const isQuickJumpOpen = quickJumpLocationKey === locationKey;
 
   const openMobile = useCallback(() => {
-    setOpenedQuickJumpPath(null);
-    setOpenedMobilePath(pathname);
-  }, [pathname]);
-
-  const closeMobile = useCallback(() => {
-    setOpenedMobilePath(null);
-  }, []);
+    setQuickJumpLocationKey(null);
+    openPortalMobile();
+  }, [openPortalMobile]);
 
   const toggleMobile = useCallback(() => {
-    setOpenedQuickJumpPath(null);
-    setOpenedMobilePath((prev) => (prev === pathname ? null : pathname));
-  }, [pathname]);
-
-  const toggleCollapsed = useCallback(() => {
-    setIsCollapsed((prev) => !prev);
-  }, []);
+    setQuickJumpLocationKey(null);
+    togglePortalMobile();
+  }, [togglePortalMobile]);
 
   const openQuickJump = useCallback(() => {
-    setOpenedMobilePath(null);
-    setOpenedQuickJumpPath(pathname);
-  }, [pathname]);
+    closeMobile();
+    setQuickJumpLocationKey(locationKey);
+  }, [closeMobile, locationKey]);
 
   const closeQuickJump = useCallback(() => {
-    setOpenedQuickJumpPath(null);
-  }, []);
-
-  const closeAllOverlays = useCallback(() => {
-    setOpenedMobilePath(null);
-    setOpenedQuickJumpPath(null);
+    setQuickJumpLocationKey(null);
   }, []);
 
   useEffect(() => {
     const handleKeyDown = (event: KeyboardEvent) => {
       if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 'k') {
         event.preventDefault();
-        setOpenedMobilePath(null);
-        setOpenedQuickJumpPath((prev) =>
-          prev === pathname ? null : pathname,
+        closeMobile();
+        setQuickJumpLocationKey((prev) =>
+          prev === locationKey ? null : locationKey,
         );
-        return;
       }
+    };
 
-      if (
-        event.key === '[' &&
-        !event.ctrlKey &&
-        !event.metaKey &&
-        !event.altKey
-      ) {
-        const target = event.target as HTMLElement | null;
-        const isEditable =
-          target !== null &&
-          (target.tagName === 'INPUT' ||
-            target.tagName === 'TEXTAREA' ||
-            target.tagName === 'SELECT' ||
-            target.isContentEditable);
-        if (!isEditable) {
-          event.preventDefault();
-          setIsCollapsed((prev) => !prev);
-        }
-      }
+    const handlePopState = () => {
+      setQuickJumpLocationKey(null);
     };
 
     window.addEventListener('keydown', handleKeyDown);
+    window.addEventListener('popstate', handlePopState);
     return () => {
       window.removeEventListener('keydown', handleKeyDown);
+      window.removeEventListener('popstate', handlePopState);
     };
-  }, [pathname]);
-
-  useBodyScrollLock(isMobileOpen || isQuickJumpOpen);
-  useEscapeKey(isMobileOpen || isQuickJumpOpen, closeAllOverlays);
+  }, [closeMobile, locationKey]);
 
   return {
     isCollapsed,

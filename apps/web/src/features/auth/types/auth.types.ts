@@ -4,10 +4,17 @@ export type FieldErrors<T extends object> = Partial<Record<keyof T, string>>;
 
 export type AuthFormStatus = 'idle' | 'submitting' | 'success' | 'error';
 
-export type AuthSubmitHandler<T extends object> = (values: T) => Promise<void>;
+export interface AuthSubmitContext {
+  markSucceeded: () => void;
+}
 
-export interface UseAuthFormOptions {
-  resetOnSuccess?: boolean;
+export type AuthSubmitHandler<T extends object> = (
+  values: T,
+  context: AuthSubmitContext,
+) => Promise<void>;
+
+export interface UseAuthPrefetchOptions {
+  preloadClientPortal?: boolean;
 }
 
 export interface FormErrorItem {
@@ -47,6 +54,8 @@ export interface FormErrorSummaryProps {
 
 export interface AuthSubmitButtonProps {
   isSubmitting: boolean;
+  isSuccess?: boolean;
   idleLabel: string;
   submittingLabel: string;
+  successLabel?: string;
 }

@@ -1,7 +1,7 @@
 import { CheckCircle2, RefreshCw, ShieldCheck } from 'lucide-react';
-import { PortalButton } from '../../../../components/ui/PortalButton';
-import type { BookingStatus } from '../../../../types/booking.types';
-import type { BookingDrawerFooterProps } from '../../types/adminFeature.types';
+import { PortalButton } from '../../../../shared/ui/PortalButton';
+import type { BookingStatus } from '../../../../shared/types/booking.types';
+import type { BookingDrawerFooterProps } from '../../types/adminBookings.types';
 
 const terminalStatuses = new Set<BookingStatus>([
   'completed',
@@ -27,66 +27,68 @@ export function BookingDrawerFooter({
           This reservation is finalized and preserved for booking records.
         </p>
       ) : (
-        <div className="flex flex-wrap items-center gap-2">
-          {status === 'pending_verification' && (
-            <>
-              <PortalButton
-                variant="accent"
-                size="sm"
-                disabled={isMutating}
-                onClick={() => {
-                  void onApprove();
-                }}
-              >
-                <ShieldCheck className="h-4 w-4" aria-hidden="true" />
-                <span>Approve deposit</span>
-              </PortalButton>
-              <PortalButton
-                variant="secondary"
-                size="sm"
-                disabled={isMutating}
-                onClick={() => onOpenAction('reupload')}
-              >
-                <RefreshCw className="h-4 w-4" aria-hidden="true" />
-                <span>Request re-upload</span>
-              </PortalButton>
-            </>
-          )}
+        <div className="flex flex-wrap items-center justify-between gap-2.5">
+          <div className="flex flex-wrap items-center gap-2">
+            {status === 'pending_verification' && (
+              <>
+                <PortalButton
+                  variant="accent"
+                  size="sm"
+                  disabled={isMutating}
+                  onClick={() => {
+                    void onApprove();
+                  }}
+                >
+                  <ShieldCheck className="h-4 w-4" aria-hidden="true" />
+                  <span>Approve deposit</span>
+                </PortalButton>
+                <PortalButton
+                  variant="secondary"
+                  size="sm"
+                  disabled={isMutating}
+                  onClick={() => onOpenAction('reupload')}
+                >
+                  <RefreshCw className="h-4 w-4" aria-hidden="true" />
+                  <span>Request re-upload</span>
+                </PortalButton>
+              </>
+            )}
 
-          {status === 'confirmed' && (
-            <>
-              <PortalButton
-                variant="primary"
-                size="sm"
-                disabled={isMutating}
-                onClick={() => {
-                  void onOutcome('completed');
-                }}
-              >
-                <CheckCircle2 className="h-4 w-4" aria-hidden="true" />
-                <span>Mark completed</span>
-              </PortalButton>
-              <PortalButton
-                variant="secondary"
-                size="sm"
-                disabled={isMutating}
-                onClick={() => {
-                  void onOutcome('no_show');
-                }}
-              >
-                Mark no-show
-              </PortalButton>
-            </>
-          )}
+            {status === 'confirmed' && (
+              <>
+                <PortalButton
+                  variant="primary"
+                  size="sm"
+                  disabled={isMutating}
+                  onClick={() => {
+                    void onOutcome('completed');
+                  }}
+                >
+                  <CheckCircle2 className="h-4 w-4" aria-hidden="true" />
+                  <span>Mark completed</span>
+                </PortalButton>
+                <PortalButton
+                  variant="secondary"
+                  size="sm"
+                  disabled={isMutating}
+                  onClick={() => {
+                    void onOutcome('no_show');
+                  }}
+                >
+                  Mark no-show
+                </PortalButton>
+              </>
+            )}
 
-          <PortalButton
-            variant="secondary"
-            size="sm"
-            disabled={isMutating}
-            onClick={() => onOpenAction('reschedule')}
-          >
-            Reschedule
-          </PortalButton>
+            <PortalButton
+              variant="secondary"
+              size="sm"
+              disabled={isMutating}
+              onClick={() => onOpenAction('reschedule')}
+            >
+              Reschedule
+            </PortalButton>
+          </div>
 
           <PortalButton
             variant="danger"

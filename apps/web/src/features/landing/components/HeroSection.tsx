@@ -1,8 +1,8 @@
 import { motion } from 'motion/react';
 import type { Transition, Variants } from 'motion/react';
-import { ButtonLink } from '../../../components/ui/Button';
-import { Container } from '../../../components/ui/Container';
-import { editorialEase } from '../../../lib/motion';
+import { ButtonLink } from '../../../shared/ui/Button';
+import { Container } from '../../../shared/ui/Container';
+import { editorialEase } from '../../../shared/lib/motion';
 import { useHeroScrollMotion } from '../hooks/useHeroScrollMotion';
 
 const heroEntranceTransition: Transition = {
@@ -32,14 +32,15 @@ export function HeroSection() {
       className="relative flex min-h-[min(86svh,760px)] items-center overflow-hidden border-b border-border-warm bg-espresso text-cream"
     >
       <motion.img
-        src="/images/hero-editorial.jpg"
+        src="/images/bg.jpg"
         alt=""
         aria-hidden="true"
+        fetchPriority="high"
         initial={{ opacity: 0.2 }}
         animate={{ opacity: 0.45 }}
         transition={heroEntranceTransition}
         style={{ y: portraitY, scale: portraitScale }}
-        className="pointer-events-none absolute inset-0 h-full w-full object-cover object-top"
+        className="pointer-events-none absolute inset-0 h-full w-full object-cover object-[50%_35%]"
       />
       <div
         aria-hidden="true"
@@ -61,13 +62,13 @@ export function HeroSection() {
 
           <motion.div
             variants={heroItemVariants}
-            className="mt-6 max-w-[54ch] space-y-4"
+            className="mt-6 max-w-[54ch] space-y-3.5"
           >
-            <p className="text-base leading-[1.7] tracking-[0.01em] text-cream/90 sm:text-lg">
+            <p className="text-base font-normal leading-[1.5] text-cream/95 sm:text-lg">
               Professional hair and makeup services designed to help you feel
               confident, look your best, and enjoy every special moment.
             </p>
-            <p className="text-base leading-[1.7] tracking-[0.01em] text-cream/80">
+            <p className="text-base font-normal leading-[1.5] text-cream/90">
               Whether you’re preparing for an event, celebration, or photoshoot,
               let’s create a look that complements your style and makes you feel
               beautiful.
@@ -79,7 +80,7 @@ export function HeroSection() {
             className="mt-10 flex w-full max-w-lg flex-col gap-3 sm:flex-row"
           >
             <ButtonLink
-              to="/login"
+              to="/book"
               variant="rosewood"
               size="lg"
               fullWidth

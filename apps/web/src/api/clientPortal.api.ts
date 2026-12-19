@@ -1,26 +1,23 @@
 import axios from 'axios';
-import type { AuthUser } from '../types/api.types';
+import type { ApiPaginatedResponse, AuthUser } from '../shared/types/api.types';
 import type {
   BookingDepositProof,
   BookingInspoMedia,
-} from '../types/booking.types';
+} from '../shared/types/booking.types';
 import type {
   AttachInspoPayload,
   ClientBooking,
-  ClientBookingReview,
+  ClientBookingFilters,
   ClientCancelPayload,
-  ClientLoyaltyPayload,
-  ClientReschedulePayload,
   CreateBookingPayload,
   PresignUploadRequest,
   PresignUploadResponse,
   SubmitDepositProofPayload,
-  SubmitReviewPayload,
   UpdateProfilePayload,
-} from '../types/client.types';
+} from '../shared/types/client.types';
 import {
   deleteApiResource,
-  getApiCollection,
+  getApiPaginated,
   getApiResource,
   patchApiResource,
   postApiResource,
@@ -38,9 +35,17 @@ export function resendVerificationEmail(): Promise<void> {
 }
 
 export function fetchClientBookings(
+  filters?: ClientBookingFilters,
   signal?: AbortSignal,
-): Promise<ClientBooking[]> {
-  return getApiCollection<ClientBooking>('/api/bookings', { signal });
+): Promise<ApiPaginatedResponse<ClientBooking>> {
+  return getApiPaginated<ClientBooking>('/api/bookings', {
+    params: {
+      status: filters?.status,
+      page: filters?.page,
+      per_page: filters?.per_page,
+    },
+    signal,
+  });
 }
 
 export function fetchClientBooking(
@@ -54,16 +59,6 @@ export function createClientBooking(
   payload: CreateBookingPayload,
 ): Promise<ClientBooking> {
   return postApiResource<ClientBooking>('/api/bookings', payload);
-}
-
-export function rescheduleClientBooking(
-  bookingId: string,
-  payload: ClientReschedulePayload,
-): Promise<ClientBooking> {
-  return postApiResource<ClientBooking>(
-    `/api/bookings/${bookingId}/reschedule`,
-    payload,
-  );
 }
 
 export function cancelClientBooking(
@@ -86,16 +81,46 @@ export function presignDepositProof(
   );
 }
 
+const BLOCKED_UPLOAD_HEADERS = new Set([
+  'host',
+  'content-length',
+  'connection',
+  'origin',
+]);
+
+function normalizePresignedHeaders(
+  rawHeaders: Record<string, string | string[]> | undefined,
+  contentType: string,
+): Record<string, string> {
+  const headers: Record<string, string> = {
+    'Content-Type': contentType,
+  };
+
+  if (!rawHeaders) {
+    return headers;
+  }
+
+  for (const [key, value] of Object.entries(rawHeaders)) {
+    if (BLOCKED_UPLOAD_HEADERS.has(key.toLowerCase())) {
+      continue;
+    }
+    const normalized = Array.isArray(value) ? (value[0] ?? '') : value;
+    if (normalized) {
+      headers[key] = normalized;
+    }
+  }
+
+  return headers;
+}
+
 export async function uploadFileToPresignedUrl(
   presign: PresignUploadResponse,
   file: File,
 ): Promise<void> {
   await axios.put(presign.upload_url, file, {
-    headers: {
-      'Content-Type': file.type,
-      ...(presign.headers ?? {}),
-    },
+    headers: normalizePresignedHeaders(presign.headers, file.type),
     withCredentials: false,
+    withXSRFToken: false,
   });
 }
 
@@ -106,14 +131,6 @@ export function submitDepositProof(
   return postApiResource<BookingDepositProof>(
     `/api/bookings/${bookingId}/deposit-proof`,
     payload,
-  );
-}
-
-export function fetchDepositProofViewUrl(
-  bookingId: string,
-): Promise<{ url: string }> {
-  return getApiResource<{ url: string }>(
-    `/api/bookings/${bookingId}/deposit-proof/url`,
   );
 }
 
@@ -142,20 +159,4 @@ export function deleteBookingInspo(
   mediaId: string,
 ): Promise<void> {
   return deleteApiResource(`/api/bookings/${bookingId}/inspo/${mediaId}`);
-}
-
-export function submitBookingReview(
-  bookingId: string,
-  payload: SubmitReviewPayload,
-): Promise<ClientBookingReview> {
-  return postApiResource<ClientBookingReview>(
-    `/api/bookings/${bookingId}/review`,
-    payload,
-  );
-}
-
-export function fetchClientLoyalty(
-  signal?: AbortSignal,
-): Promise<ClientLoyaltyPayload> {
-  return getApiResource<ClientLoyaltyPayload>('/api/user/loyalty', { signal });
 }

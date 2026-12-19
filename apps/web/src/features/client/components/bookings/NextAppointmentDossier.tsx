@@ -1,43 +1,43 @@
 import { CalendarCheck, Clock, MapPin, Upload } from 'lucide-react';
-import { PortalButton, PortalButtonLink } from '../../../../components/ui/PortalButton';
-import { PortalEmptyState } from '../../../../components/ui/PortalEmptyState';
-import { formatPhpFromCentavos } from '../../../../lib/currency';
+import { formatPhpFromCentavos } from '../../../../shared/lib/currency';
 import {
   formatManilaDate,
   formatManilaTimeRange,
-} from '../../../../lib/datetime';
-import { useHoldCountdown } from '../../hooks/useHoldCountdown';
-import type { NextAppointmentDossierProps } from '../../types/clientFeature.types';
-import { ClientStatusBadge } from '../ClientStatusBadge';
+} from '../../../../shared/lib/datetime';
+import { PortalButton, PortalButtonLink } from '../../../../shared/ui/PortalButton';
+import { PortalEmptyState } from '../../../../shared/ui/PortalEmptyState';
+import type { NextAppointmentDossierProps } from '../../types/clientBookings.types';
+import { BookingStatusBadge } from '../../../../shared/ui/BookingStatusBadge';
+import { HoldCountdownBanner } from './HoldCountdownBanner';
+
+export { NextAppointmentDossierSkeleton } from './NextAppointmentDossierSkeleton';
 
 export function NextAppointmentDossier({
   booking,
   onOpenBooking,
 }: NextAppointmentDossierProps) {
-  const countdown = useHoldCountdown(
-    booking?.status === 'pending_deposit' ? booking.hold_expires_at : null,
-  );
-
   if (!booking) {
     return (
       <section
         aria-label="Next appointment"
-        className="overflow-hidden rounded-lg border border-border-warm bg-cream"
+        className="flex h-full flex-col overflow-hidden rounded-lg border border-border-warm bg-cream"
       >
-        <div className="border-b border-border-warm bg-sand/40 px-5 py-3">
+        <div className="border-b border-border-warm bg-sand/40 px-5 py-3.5 sm:px-6">
           <h2 className="font-sans text-sm font-semibold text-espresso">
             Next appointment
           </h2>
         </div>
-        <PortalEmptyState
-          compact
-          framed={false}
-          icon={<CalendarCheck className="h-4 w-4" aria-hidden="true" />}
-          title="No upcoming appointment yet"
-          description="Select a makeup package and reserve an open Asia/Manila schedule to hold your date."
-          actionLabel="Book session"
-          actionTo="/book"
-        />
+        <div className="flex flex-1 items-center justify-center p-2">
+          <PortalEmptyState
+            compact
+            framed={false}
+            icon={<CalendarCheck className="h-4 w-4" aria-hidden="true" />}
+            title="No upcoming appointment yet"
+            description="Select a makeup package and reserve an open schedule to hold your date."
+            actionLabel="Book session"
+            actionTo="/book"
+          />
+        </div>
       </section>
     );
   }
@@ -48,10 +48,10 @@ export function NextAppointmentDossier({
   return (
     <section
       aria-label="Priority appointment"
-      className="overflow-hidden rounded-lg border border-border-warm bg-cream"
+      className="flex h-full flex-col overflow-hidden rounded-lg border border-border-warm bg-cream"
     >
-      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border-warm bg-sand/40 px-5 py-3">
-        <div className="flex items-center gap-2.5">
+      <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2 border-b border-border-warm bg-sand/40 px-5 py-3.5 sm:px-6">
+        <div className="flex min-w-0 flex-wrap items-center gap-2.5">
           <h2 className="font-sans text-sm font-semibold text-espresso">
             {needsReceipt
               ? 'Action needed on your hold'
@@ -59,58 +59,58 @@ export function NextAppointmentDossier({
                 ? 'Deposit verification in progress'
                 : 'Next confirmed appointment'}
           </h2>
-          <ClientStatusBadge status={booking.status} />
+          <BookingStatusBadge status={booking.status} variant="client" />
         </div>
-        <span className="font-mono text-xs font-semibold text-rosewood tabular-nums">
+        <span className="shrink-0 whitespace-nowrap font-mono text-xs font-semibold text-rosewood tabular-nums">
           {booking.reference_code}
         </span>
       </div>
 
-      <div className="grid grid-cols-1 gap-5 p-5 md:grid-cols-12 md:items-center">
-        <div className="space-y-3 md:col-span-8">
-          <div>
-            <p className="font-sans text-base font-semibold text-espresso">
+      <div className="flex flex-1 flex-col gap-5 p-5 sm:p-6 md:flex-row md:items-center md:justify-between">
+        <div className="min-w-0 flex-1 space-y-3">
+          <div className="space-y-1.5">
+            <p className="break-words font-sans text-base font-semibold text-espresso">
               {booking.service_name_snapshot}
             </p>
-            <p className="mt-1 flex items-center gap-2 text-xs text-taupe tabular-nums">
-              <Clock className="h-3.5 w-3.5 text-rosewood" aria-hidden="true" />
-              <span>
+            <p className="flex items-start gap-2 text-xs leading-[1.45] text-taupe tabular-nums">
+              <Clock
+                className="mt-0.5 h-3.5 w-3.5 shrink-0 text-rosewood"
+                aria-hidden="true"
+              />
+              <span className="min-w-0 break-words">
                 {formatManilaDate(booking.start_at)},{' '}
                 {formatManilaTimeRange(booking.start_at, booking.end_at)}
               </span>
             </p>
-            <p className="mt-1 flex items-center gap-2 text-xs text-taupe">
+            <p className="flex items-start gap-2 text-xs leading-[1.45] text-taupe">
               <MapPin
-                className="h-3.5 w-3.5 shrink-0 text-rosewood"
+                className="mt-0.5 h-3.5 w-3.5 shrink-0 text-rosewood"
                 aria-hidden="true"
               />
-              <span>{booking.service_address}</span>
+              <span className="min-w-0 break-words">{booking.service_address}</span>
             </p>
           </div>
 
-          {needsReceipt && countdown.label && (
-            <div className="rounded-md bg-blush-100/75 px-3.5 py-2.5 text-xs text-rosewood tabular-nums">
-              <span className="font-semibold">
-                {countdown.isExpired
-                  ? 'Reservation hold window expired.'
-                  : `Upload deposit receipt within ${countdown.label} to keep this slot locked.`}
-              </span>
-            </div>
+          {needsReceipt && (
+            <HoldCountdownBanner
+              holdExpiresAt={booking.hold_expires_at}
+              variant="priority"
+            />
           )}
 
           {verifying && (
-            <div className="rounded-md bg-sand/55 px-3.5 py-2.5 text-xs text-espresso">
+            <div className="rounded-md bg-sand/55 px-3.5 py-2.5 text-xs leading-[1.45] text-espresso">
               Your downpayment proof is queued for Francene&apos;s verification.
             </div>
           )}
         </div>
 
-        <div className="flex flex-col justify-between gap-3 rounded-md bg-sand/45 p-4 md:col-span-4">
+        <div className="flex min-w-0 flex-col justify-between gap-3.5 rounded-md bg-sand/45 p-4 md:w-64 md:shrink-0">
           <div className="space-y-1 text-xs tabular-nums">
             <p className="text-taupe">
               {needsReceipt ? 'Required downpayment' : 'Session total'}
             </p>
-            <p className="font-sans text-lg font-semibold text-espresso">
+            <p className="whitespace-nowrap font-sans text-lg font-semibold text-espresso">
               {formatPhpFromCentavos(
                 needsReceipt
                   ? booking.deposit_required_centavos
@@ -118,13 +118,13 @@ export function NextAppointmentDossier({
               )}
             </p>
             {needsReceipt && (
-              <p className="text-taupe">
+              <p className="whitespace-nowrap text-taupe">
                 Total rate {formatPhpFromCentavos(booking.total_centavos)}
               </p>
             )}
           </div>
 
-          <div className="flex flex-wrap gap-2">
+          <div className="flex flex-col gap-2">
             <PortalButton
               variant={needsReceipt ? 'accent' : 'primary'}
               size="sm"

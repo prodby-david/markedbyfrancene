@@ -1,5 +1,5 @@
-import { Container } from '../../../components/ui/Container';
-import { artistStats } from '../data/landingContent';
+import { Container } from '../../../shared/ui/Container';
+import { artistStats } from '../constants/landingContent';
 
 export function StatsStripSection() {
   return (

@@ -1,10 +1,13 @@
-import { CalendarDays } from 'lucide-react';
-import { Skeleton } from '../../../components/ui/Skeleton';
-import { PortalEmptyState } from '../../../components/ui/PortalEmptyState';
-import { PortalPageHeader } from '../../../components/ui/PortalPageHeader';
-import { DateOverridesManager } from '../components/DateOverridesManager';
-import { WeeklyHoursEditor } from '../components/WeeklyHoursEditor';
+import { CalendarDays, Clock } from 'lucide-react';
+import { PortalButton } from '../../../shared/ui/PortalButton';
+import { PortalEmptyState } from '../../../shared/ui/PortalEmptyState';
+import { PortalPageHeader } from '../../../shared/ui/PortalPageHeader';
+import { AdminScheduleModals } from '../components/schedule/AdminScheduleModals';
+import { AdminScheduleSkeleton } from '../components/schedule/AdminScheduleSkeleton';
+import { MonthlyScheduleCalendar } from '../components/schedule/MonthlyScheduleCalendar';
+import { ScheduleConflictsBanner } from '../components/schedule/ScheduleConflictsBanner';
 import { useAdminSchedule } from '../hooks/useAdminSchedule';
+import { useMonthlyScheduleState } from '../hooks/useMonthlyScheduleState';
 
 export function AdminSchedulePage() {
   const {
@@ -15,68 +18,92 @@ export function AdminSchedulePage() {
     conflicts,
     dismissConflicts,
     saveRulesMutation,
-    saveOverrideMutation,
-    deleteOverrideMutation,
+    saveDateScheduleMutation,
+    resetDateScheduleMutation,
     isMutating,
   } = useAdminSchedule();
 
-  const rulesKey =
-    data?.rules
-      .map(
-        (r) =>
-          `${r.day_of_week}-${r.is_active}-${r.start_time}-${r.end_time}`,
-      )
-      .join('|') ?? 'empty';
+  const scheduleState = useMonthlyScheduleState(data);
+
+  const handleCloseModal = () => {
+    if (isMutating) {
+      return;
+    }
+    scheduleState.closeModal();
+  };
 
   return (
     <div className="space-y-7">
       <PortalPageHeader
         title="Schedule"
-        description="Choose your regular open days and block off dates when you're unavailable. Existing bookings stay protected."
+        description="Customize specific dates and maintain recurring weekly hours. Existing bookings stay protected."
+        actions={
+          !isError ? (
+            <PortalButton
+              variant="secondary"
+              size="sm"
+              disabled={isLoading || !data || isMutating}
+              onClick={scheduleState.openWeeklyModal}
+            >
+              <Clock className="h-4 w-4" aria-hidden="true" />
+              <span>Weekly hours</span>
+            </PortalButton>
+          ) : undefined
+        }
       />
 
       {isError ? (
         <PortalEmptyState
           icon={<CalendarDays className="h-4 w-4" aria-hidden="true" />}
           title="Can't load your schedule right now"
-          description="Check your internet connection and tap Try again."
-          actionLabel="Try again"
+          description="Check your internet connection and reload your schedule."
+          actionLabel="Reload schedule"
           onAction={() => {
             void refetch();
           }}
         />
       ) : isLoading || !data ? (
-        <div className="grid grid-cols-1 gap-6 xl:grid-cols-12">
-          <Skeleton className="h-[440px] w-full xl:col-span-5" />
-          <Skeleton className="h-[440px] w-full xl:col-span-7" />
-        </div>
+        <AdminScheduleSkeleton />
       ) : (
-        <div className="grid grid-cols-1 items-start gap-6 xl:grid-cols-12">
-          <div className="min-w-0 xl:sticky xl:top-20 xl:col-span-5">
-            <WeeklyHoursEditor
-              key={rulesKey}
-              rules={data.rules}
-              isSaving={isMutating}
-              onSaveRules={async (rules) => {
-                await saveRulesMutation.mutateAsync(rules);
-              }}
-            />
-          </div>
+        <div className="space-y-6">
+          <ScheduleConflictsBanner
+            conflicts={conflicts}
+            onDismiss={dismissConflicts}
+          />
 
-          <div className="min-w-0 xl:col-span-7">
-            <DateOverridesManager
-              overrides={data.overrides}
-              conflicts={conflicts}
-              isSaving={isMutating}
-              onDismissConflicts={dismissConflicts}
-              onSaveOverride={async (payload) => {
-                await saveOverrideMutation.mutateAsync(payload);
-              }}
-              onDeleteOverride={async (overrideId) => {
-                await deleteOverrideMutation.mutateAsync(overrideId);
-              }}
-            />
-          </div>
+          <MonthlyScheduleCalendar
+            monthKey={scheduleState.monthKey}
+            monthDirection={scheduleState.monthDirection}
+            monthLabel={scheduleState.monthLabel}
+            isCurrentManilaMonth={scheduleState.isCurrentManilaMonth}
+            days={scheduleState.monthDays}
+            summary={scheduleState.monthSummary}
+            activeDateIso={scheduleState.activeDateIso}
+            onPreviousMonth={scheduleState.goPreviousMonth}
+            onNextMonth={scheduleState.goNextMonth}
+            onGoToToday={scheduleState.goToToday}
+            onDayClick={scheduleState.handleDayClick}
+          />
+
+          <AdminScheduleModals
+            activeModal={scheduleState.activeModal}
+            activeModalDay={scheduleState.activeModalDay}
+            rules={data.rules}
+            isSaving={isMutating}
+            onCloseModal={handleCloseModal}
+            onSaveDateSchedule={async (payload) => {
+              await saveDateScheduleMutation.mutateAsync(payload);
+              scheduleState.closeModal();
+            }}
+            onResetDateSchedule={async (overrideId) => {
+              await resetDateScheduleMutation.mutateAsync(overrideId);
+              scheduleState.closeModal();
+            }}
+            onSaveWeeklyRules={async (rules) => {
+              await saveRulesMutation.mutateAsync(rules);
+              scheduleState.closeModal();
+            }}
+          />
         </div>
       )}
     </div>

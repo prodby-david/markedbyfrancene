@@ -1,20 +1,15 @@
-import type { AdminBookingFilters } from '../types/admin.types';
+import type { AdminBookingFilters } from '../shared/types/admin.types';
 import type {
+  AvailabilityCalendarParams,
   AvailabilitySlotsParams,
-  PortfolioQueryFilters,
-  ReviewsQueryFilters,
-} from '../types/catalog.types';
-import type { ClientBookingStatusBucket } from '../types/client.types';
+} from '../shared/types/catalog.types';
+import type { ClientBookingFilters } from '../shared/types/client.types';
 
 export const catalogQueryKeys = {
   services: ['catalog', 'services'] as const,
-  portfolioPrefix: ['portfolio'] as const,
-  portfolio: (filters?: PortfolioQueryFilters) =>
-    ['portfolio', filters ?? {}] as const,
-  reviewsPrefix: ['reviews'] as const,
-  reviews: (filters?: ReviewsQueryFilters) =>
-    ['reviews', filters ?? {}] as const,
   availabilityPrefix: ['availability'] as const,
+  availabilityCalendar: (params: AvailabilityCalendarParams) =>
+    ['availability', 'calendar', params] as const,
   availabilitySlots: (params: AvailabilitySlotsParams) =>
     ['availability', 'slots', params] as const,
 };
@@ -24,11 +19,12 @@ export const adminQueryKeys = {
   bookingsPrefix: ['admin', 'bookings'] as const,
   bookings: (filters?: AdminBookingFilters) =>
     ['admin', 'bookings', filters ?? {}] as const,
+  bookingDetailPrefix: ['admin', 'booking'] as const,
+  bookingDetail: (bookingId: string) =>
+    ['admin', 'booking', bookingId] as const,
   services: ['admin', 'services'] as const,
+  addons: ['admin', 'addons'] as const,
   schedule: ['admin', 'schedule'] as const,
-  portfolio: ['admin', 'portfolio'] as const,
-  reviews: ['admin', 'reviews'] as const,
-  loyalty: ['admin', 'loyalty'] as const,
 };
 
 export const authQueryKeys = {
@@ -38,9 +34,8 @@ export const authQueryKeys = {
 export const clientQueryKeys = {
   root: ['client'] as const,
   bookingsPrefix: ['client', 'bookings'] as const,
-  bookings: (bucket?: ClientBookingStatusBucket) =>
-    ['client', 'bookings', bucket ?? 'all'] as const,
+  bookings: (filters?: ClientBookingFilters) =>
+    ['client', 'bookings', filters ?? {}] as const,
   bookingDetail: (bookingId: string) =>
     ['client', 'booking', bookingId] as const,
-  loyalty: ['client', 'loyalty'] as const,
 };

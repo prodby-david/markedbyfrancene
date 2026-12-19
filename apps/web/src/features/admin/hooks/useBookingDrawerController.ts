@@ -1,45 +1,39 @@
 import { useState } from 'react';
-import {
-  formatManilaIsoDate,
-  formatManilaTimeInput,
-} from '../../../lib/datetime';
-import { formatLoyaltyCouponDiscount } from '../../../lib/loyalty';
-import { notifyApiError, notifyInfo, notifySuccess } from '../../../lib/toast';
+import { formatPhpFromCentavos } from '../../../shared/lib/currency';
+import { notifyApiError, notifyInfo, notifySuccess } from '../../../shared/lib/toast';
+import type { RescheduleBookingPayload } from '../../../shared/types/admin.types';
 import type {
   BookingDrawerActionMode,
   BookingDrawerBodyProps,
-} from '../types/adminFeature.types';
+  DepositActionMode,
+} from '../types/adminBookings.types';
 
 export function useBookingDrawerController({
   booking,
-  clientLoyalty,
   onApproveDeposit,
   onRequestReupload,
   onDeclineBooking,
   onRescheduleBooking,
   onCompleteBooking,
   onNoShowBooking,
-  onRedeemCoupon,
+  onUpdateTravelFee,
 }: BookingDrawerBodyProps) {
   const [actionMode, setActionMode] = useState<BookingDrawerActionMode>('none');
-  const [reasonText, setReasonText] = useState('');
-  const [rescheduleDate, setRescheduleDate] = useState(() =>
-    formatManilaIsoDate(booking.start_at),
-  );
-  const [rescheduleTime, setRescheduleTime] = useState(() =>
-    formatManilaTimeInput(booking.start_at),
-  );
-  const [feedbackError, setFeedbackError] = useState<string | null>(null);
-
-  const activeCoupon = clientLoyalty?.active_coupon ?? null;
+  const [depositActionMode, setDepositActionMode] =
+    useState<DepositActionMode>('reupload');
 
   const openActionMode = (mode: BookingDrawerActionMode) => {
+    if (mode === 'reupload' || mode === 'decline') {
+      setDepositActionMode(mode);
+    }
     setActionMode(mode);
-    setFeedbackError(null);
+  };
+
+  const closeActionMode = () => {
+    setActionMode('none');
   };
 
   const handleApprove = async () => {
-    setFeedbackError(null);
     try {
       await onApproveDeposit(booking.id);
       setActionMode('none');
@@ -52,32 +46,24 @@ export function useBookingDrawerController({
     }
   };
 
-  const handleReasonSubmit = async () => {
-    setFeedbackError(null);
-    if (!reasonText.trim()) {
-      setFeedbackError(
-        actionMode === 'reupload'
-          ? 'Enter a clear reason so the client knows what to re-upload.'
-          : 'Enter a reason before declining this reservation.',
-      );
-      return;
-    }
-
+  const handleReasonSubmit = async (
+    mode: DepositActionMode,
+    reason: string,
+  ) => {
     try {
-      if (actionMode === 'reupload') {
-        await onRequestReupload(booking.id, reasonText.trim());
+      if (mode === 'reupload') {
+        await onRequestReupload(booking.id, reason);
         notifySuccess(
           'Re-upload requested',
           'Booking returned to pending deposit with a renewed hold window.',
         );
-      } else if (actionMode === 'decline') {
-        await onDeclineBooking(booking.id, reasonText.trim());
+      } else {
+        await onDeclineBooking(booking.id, reason);
         notifyInfo(
           'Reservation declined',
           'The occupied time slot has been released.',
         );
       }
-      setReasonText('');
       setActionMode('none');
     } catch (error) {
       notifyApiError(
@@ -88,43 +74,37 @@ export function useBookingDrawerController({
     }
   };
 
-  const handleRescheduleSubmit = async () => {
-    setFeedbackError(null);
-    if (!rescheduleDate || !rescheduleTime) {
-      setFeedbackError('Select both a new Asia/Manila date and start time.');
-      return;
-    }
+  const handleRescheduleSubmit = async (payload: RescheduleBookingPayload) => {
     try {
-      await onRescheduleBooking(booking.id, {
-        date: rescheduleDate,
-        start_time: rescheduleTime,
-      });
+      await onRescheduleBooking(booking.id, payload);
       setActionMode('none');
-      notifySuccess(
-        'Appointment rescheduled',
-        'Updated booking schedule in Asia/Manila time.',
-      );
+      notifySuccess('Appointment rescheduled', 'Updated booking schedule.');
     } catch (error) {
       notifyApiError('Unable to reschedule booking', error);
     }
   };
 
+  const handleTravelFeeSubmit = async (travelFeeCentavos: number) => {
+    try {
+      await onUpdateTravelFee(booking.id, travelFeeCentavos);
+      setActionMode('none');
+      notifySuccess(
+        'Transportation fee confirmed',
+        `Round-trip fee set to ${formatPhpFromCentavos(travelFeeCentavos)}.`,
+      );
+    } catch (error) {
+      notifyApiError('Unable to update transportation fee', error);
+    }
+  };
+
   const handleOutcome = async (outcome: 'completed' | 'no_show') => {
-    setFeedbackError(null);
     try {
       if (outcome === 'completed') {
-        const result = await onCompleteBooking(booking.id);
-        if (result.issued_coupon) {
-          notifySuccess(
-            'Session completed',
-            `Milestone reached! Coupon ${result.issued_coupon.code} (${formatLoyaltyCouponDiscount(result.issued_coupon)}) issued automatically.`,
-          );
-        } else {
-          notifySuccess(
-            'Session completed',
-            'Verified client review is now unlocked.',
-          );
-        }
+        await onCompleteBooking(booking.id);
+        notifySuccess(
+          'Session completed',
+          'Booking marked as completed.',
+        );
       } else {
         await onNoShowBooking(booking.id);
         notifyInfo(
@@ -138,32 +118,15 @@ export function useBookingDrawerController({
     }
   };
 
-  const handleRedeemActiveCoupon = async () => {
-    if (!activeCoupon || !onRedeemCoupon) {
-      return;
-    }
-    setFeedbackError(null);
-    try {
-      await onRedeemCoupon(activeCoupon.id, booking.reference_code);
-    } catch {
-      return;
-    }
-  };
-
   return {
     actionMode,
+    depositActionMode,
     openActionMode,
-    reasonText,
-    setReasonText,
-    rescheduleDate,
-    setRescheduleDate,
-    rescheduleTime,
-    setRescheduleTime,
-    feedbackError,
+    closeActionMode,
     handleApprove,
     handleReasonSubmit,
     handleRescheduleSubmit,
+    handleTravelFeeSubmit,
     handleOutcome,
-    handleRedeemActiveCoupon,
   };
 }

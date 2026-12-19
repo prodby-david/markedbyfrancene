@@ -1,5 +1,5 @@
 import { QueryClient } from '@tanstack/react-query';
-import type { AuthUser } from '../types/api.types';
+import type { AuthUser } from '../shared/types/api.types';
 import { adminQueryKeys, authQueryKeys, clientQueryKeys } from './queryKeys';
 
 export const queryClient = new QueryClient({
@@ -11,11 +11,15 @@ export const queryClient = new QueryClient({
   },
 });
 
+export function clearPortalCaches(client: QueryClient): void {
+  client.removeQueries({ queryKey: adminQueryKeys.root });
+  client.removeQueries({ queryKey: clientQueryKeys.root });
+}
+
 export function syncAuthSession(
   client: QueryClient,
   user: AuthUser | null,
 ): void {
-  client.removeQueries({ queryKey: adminQueryKeys.root });
-  client.removeQueries({ queryKey: clientQueryKeys.root });
+  clearPortalCaches(client);
   client.setQueryData(authQueryKeys.user, user);
 }

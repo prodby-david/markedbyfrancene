@@ -1,5 +1,5 @@
 import axios from 'axios';
-import type { ApiValidationErrorResponse } from '../types/api.types';
+import type { ApiValidationErrorResponse } from '../shared/types/api.types';
 
 const NETWORK_ERROR_MESSAGE =
   'Unable to reach the server right now. Check your connection and try again.';

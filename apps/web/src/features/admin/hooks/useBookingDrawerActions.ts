@@ -1,37 +1,39 @@
 import { useMemo } from 'react';
 import type {
   AdminBooking,
-  AdminLoyaltyPayload,
   RescheduleBookingPayload,
-} from '../../../types/admin.types';
-import { findClientLoyaltyByEmail } from '../utils/loyalty';
-import { useAdminBookingMutations } from './useAdminBookings';
-import { useAdminLoyaltyMutations } from './useAdminLoyalty';
+} from '../../../shared/types/admin.types';
+import {
+  useAdminBookingDetailQuery,
+  useAdminBookingMutations,
+} from './useAdminBookings';
 
 export function useBookingDrawerActions(
   bookings: AdminBooking[],
   selectedBookingId: string | null,
-  loyalty: AdminLoyaltyPayload | null | undefined,
   onClose: () => void,
 ) {
   const bookingMutations = useAdminBookingMutations();
-  const loyaltyMutations = useAdminLoyaltyMutations();
+  const detailQuery = useAdminBookingDetailQuery(selectedBookingId);
 
-  const selectedBooking = useMemo(
+  const listBooking = useMemo(
     () => bookings.find((booking) => booking.id === selectedBookingId) ?? null,
     [bookings, selectedBookingId],
   );
 
-  const selectedClientLoyalty = useMemo(
-    () => findClientLoyaltyByEmail(loyalty, selectedBooking?.client_email),
-    [loyalty, selectedBooking?.client_email],
-  );
+  const selectedBooking = detailQuery.data ?? listBooking;
 
   return {
+    selectedBookingId,
     booking: selectedBooking,
-    clientLoyalty: selectedClientLoyalty,
-    loyaltyPolicy: loyalty?.policy ?? null,
-    isMutating: bookingMutations.isMutating || loyaltyMutations.isMutating,
+    isLoading:
+      Boolean(selectedBookingId) && !selectedBooking && detailQuery.isLoading,
+    isError:
+      Boolean(selectedBookingId) && !selectedBooking && detailQuery.isError,
+    onRetry: () => {
+      void detailQuery.refetch();
+    },
+    isMutating: bookingMutations.isMutating,
     onClose,
     onApproveDeposit: async (bookingId: string) => {
       await bookingMutations.approveDepositMutation.mutateAsync(bookingId);
@@ -62,10 +64,10 @@ export function useBookingDrawerActions(
     onNoShowBooking: async (bookingId: string) => {
       await bookingMutations.noShowBookingMutation.mutateAsync(bookingId);
     },
-    onRedeemCoupon: async (couponId: string, bookingReference: string) => {
-      await loyaltyMutations.redeemCouponMutation.mutateAsync({
-        couponId,
-        bookingReference,
+    onUpdateTravelFee: async (bookingId: string, travelFeeCentavos: number) => {
+      await bookingMutations.updateTravelFeeMutation.mutateAsync({
+        bookingId,
+        travelFeeCentavos,
       });
     },
   };

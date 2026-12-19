@@ -1,26 +1,54 @@
-import { Plus, Sparkles } from 'lucide-react';
+import { ClipboardList, Plus } from 'lucide-react';
 import { useState } from 'react';
-import { PortalButton } from '../../../components/ui/PortalButton';
-import { PortalEmptyState } from '../../../components/ui/PortalEmptyState';
-import { PortalPageHeader } from '../../../components/ui/PortalPageHeader';
-import { Skeleton } from '../../../components/ui/Skeleton';
-import type { Service, ServiceAddon } from '../../../types/catalog.types';
+import type { Service, ServiceAddon } from '../../../shared/types/catalog.types';
+import { PortalButton } from '../../../shared/ui/PortalButton';
+import { PortalEmptyState } from '../../../shared/ui/PortalEmptyState';
+import { PortalModal } from '../../../shared/ui/PortalModal';
+import { PortalPageHeader } from '../../../shared/ui/PortalPageHeader';
 import { AddonEditorModal } from '../components/AddonEditorModal';
 import { ServiceCatalogItem } from '../components/ServiceCatalogItem';
 import { ServiceEditorModal } from '../components/ServiceEditorModal';
+import { ServiceAddonRow } from '../components/services/ServiceAddonRow';
+import { ServicesCatalogSkeleton } from '../components/services/ServicesCatalogSkeleton';
 import { useAdminServices } from '../hooks/useAdminServices';
+
+type PendingDeleteTarget =
+  | { kind: 'service'; service: Service }
+  | { kind: 'addon'; addon: ServiceAddon }
+  | null;
+
+function findAddonById(
+  services: Service[],
+  globalAddons: ServiceAddon[],
+  addonId: string,
+): ServiceAddon | null {
+  const fromGlobal = globalAddons.find((addon) => addon.id === addonId);
+  if (fromGlobal) {
+    return fromGlobal;
+  }
+  for (const service of services) {
+    const match = service.addons.find((addon) => addon.id === addonId);
+    if (match) {
+      return match;
+    }
+  }
+  return null;
+}
 
 export function AdminServicesPage() {
   const {
     data: services = [],
+    globalAddons,
     isLoading,
     isError,
     refetch,
     createServiceMutation,
     updateServiceMutation,
+    deleteServiceMutation,
     reorderServiceMutation,
     upsertAddonMutation,
     toggleAddonMutation,
+    deleteAddonMutation,
     isMutating,
   } = useAdminServices();
 
@@ -34,9 +62,15 @@ export function AdminServicesPage() {
   const [addonDefaultServiceId, setAddonDefaultServiceId] = useState<
     string | null
   >(null);
+  const [pendingDelete, setPendingDelete] = useState<PendingDeleteTarget>(null);
 
   const openCreateService = () => {
     setEditingService(null);
+    setServiceModalOpen(true);
+  };
+
+  const openEditService = (service: Service) => {
+    setEditingService(service);
     setServiceModalOpen(true);
   };
 
@@ -44,6 +78,41 @@ export function AdminServicesPage() {
     setEditingAddon(null);
     setAddonDefaultServiceId(defaultServiceId);
     setAddonModalOpen(true);
+  };
+
+  const openEditAddon = (addon: ServiceAddon) => {
+    setEditingAddon(addon);
+    setAddonDefaultServiceId(addon.service_id);
+    setAddonModalOpen(true);
+  };
+
+  const requestDeleteAddon = (addonId: string) => {
+    const match = findAddonById(services, globalAddons, addonId);
+    if (match) {
+      setPendingDelete({ kind: 'addon', addon: match });
+    }
+  };
+
+  const handleCloseDeleteModal = () => {
+    if (!isMutating) {
+      setPendingDelete(null);
+    }
+  };
+
+  const handleConfirmDelete = async () => {
+    if (!pendingDelete || isMutating) {
+      return;
+    }
+    try {
+      if (pendingDelete.kind === 'service') {
+        await deleteServiceMutation.mutateAsync(pendingDelete.service.id);
+      } else {
+        await deleteAddonMutation.mutateAsync(pendingDelete.addon.id);
+      }
+      setPendingDelete(null);
+    } catch {
+      return;
+    }
   };
 
   const activeCount = services.filter((service) => service.is_active).length;
@@ -58,18 +127,20 @@ export function AdminServicesPage() {
             <PortalButton
               variant="secondary"
               size="sm"
+              disabled={isMutating}
               onClick={() => openCreateAddon(null)}
             >
               <Plus className="h-4 w-4" aria-hidden="true" />
-              <span>New add-on</span>
+              <span>Add add-on</span>
             </PortalButton>
             <PortalButton
               variant="primary"
               size="sm"
+              disabled={isMutating}
               onClick={openCreateService}
             >
               <Plus className="h-4 w-4" aria-hidden="true" />
-              <span>New service</span>
+              <span>Add service</span>
             </PortalButton>
           </>
         }
@@ -77,85 +148,106 @@ export function AdminServicesPage() {
 
       {isError ? (
         <PortalEmptyState
-          icon={<Sparkles className="h-4 w-4" aria-hidden="true" />}
+          icon={<ClipboardList className="h-4 w-4" aria-hidden="true" />}
           title="Can't load your services right now"
-          description="Check your internet connection and tap Try again."
-          actionLabel="Try again"
+          description="Check your internet connection and reload your service menu."
+          actionLabel="Reload services"
           onAction={() => {
             void refetch();
           }}
         />
       ) : isLoading ? (
-        <div className="space-y-4">
-          {Array.from({ length: 4 }, (_, index) => (
-            <Skeleton key={index} className="h-32 w-full" />
-          ))}
-        </div>
-      ) : services.length === 0 ? (
-        <PortalEmptyState
-          icon={<Sparkles className="h-4 w-4" aria-hidden="true" />}
-          title="No makeup packages yet"
-          description="Add your first package—like Bridal, Debut, or Soft Glam—so clients can browse your rates and book online."
-          actionLabel="Add your first service"
-          onAction={openCreateService}
-        />
+        <ServicesCatalogSkeleton />
       ) : (
-        <section
-          aria-label="Service packages catalog"
-          className="overflow-hidden rounded-lg border border-border-warm/85 bg-cream"
-        >
-          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border-warm/75 bg-cream px-4 py-3 sm:px-5">
-            <h2 className="font-sans text-[0.9375rem] font-semibold leading-[1.3] tracking-[-0.015em] text-espresso">
-              Service packages
-            </h2>
-            <p className="text-xs font-medium text-taupe tabular-nums">
-              {activeCount} active of {services.length} total
-            </p>
-          </div>
+        <div className="space-y-6">
+          {services.length === 0 ? (
+            <PortalEmptyState
+              icon={<ClipboardList className="h-4 w-4" aria-hidden="true" />}
+              title="No makeup packages yet"
+              description="Add your first package—like Bridal, Debut, or Soft Glam—so clients can browse your rates and book online."
+              actionLabel="Add your first service"
+              onAction={openCreateService}
+            />
+          ) : (
+            <section
+              aria-label="Service packages catalog"
+              className="overflow-hidden rounded-lg border border-border-warm/70 bg-cream"
+            >
+              <div className="flex items-center justify-between gap-2 border-b border-border-warm/60 bg-cream px-4 py-2.5 sm:px-5">
+                <p className="text-xs font-medium text-taupe tabular-nums">
+                  {activeCount} active · {services.length} total
+                </p>
+              </div>
 
-          <div className="divide-y divide-border-warm/70">
-            {services.map((service, index) => (
-              <ServiceCatalogItem
-                key={service.id}
-                service={service}
-                index={index}
-                totalCount={services.length}
-                isExpanded={expandedServiceId === service.id}
-                isMutating={isMutating}
-                onToggleExpand={() =>
-                  setExpandedServiceId(
-                    expandedServiceId === service.id ? null : service.id,
-                  )
-                }
-                onReorder={(direction) => {
-                  reorderServiceMutation.mutate({
-                    serviceId: service.id,
-                    direction,
-                  });
-                }}
-                onEditService={() => {
-                  setEditingService(service);
-                  setServiceModalOpen(true);
-                }}
-                onToggleServiceActive={() => {
-                  updateServiceMutation.mutate({
-                    serviceId: service.id,
-                    payload: { is_active: !service.is_active },
-                  });
-                }}
-                onAddAddon={() => openCreateAddon(service.id)}
-                onEditAddon={(addon) => {
-                  setEditingAddon(addon);
-                  setAddonDefaultServiceId(addon.service_id);
-                  setAddonModalOpen(true);
-                }}
-                onToggleAddonActive={(addonId) => {
-                  toggleAddonMutation.mutate(addonId);
-                }}
-              />
-            ))}
-          </div>
-        </section>
+              <div className="divide-y divide-border-warm/70">
+                {services.map((service, index) => (
+                  <ServiceCatalogItem
+                    key={service.id}
+                    service={service}
+                    index={index}
+                    totalCount={services.length}
+                    isExpanded={expandedServiceId === service.id}
+                    isMutating={isMutating}
+                    onToggleExpand={() =>
+                      setExpandedServiceId(
+                        expandedServiceId === service.id ? null : service.id,
+                      )
+                    }
+                    onReorder={(direction) => {
+                      reorderServiceMutation.mutate({
+                        serviceId: service.id,
+                        direction,
+                      });
+                    }}
+                    onEditService={() => openEditService(service)}
+                    onToggleServiceActive={() => {
+                      updateServiceMutation.mutate({
+                        serviceId: service.id,
+                        payload: { is_active: !service.is_active },
+                      });
+                    }}
+                    onDeleteService={() => {
+                      setPendingDelete({ kind: 'service', service });
+                    }}
+                    onAddAddon={() => openCreateAddon(service.id)}
+                    onEditAddon={openEditAddon}
+                    onToggleAddonActive={(addonId) => {
+                      toggleAddonMutation.mutate(addonId);
+                    }}
+                    onDeleteAddon={requestDeleteAddon}
+                  />
+                ))}
+              </div>
+            </section>
+          )}
+
+          {services.length === 0 && globalAddons.length > 0 && (
+            <section
+              aria-label="Global add-ons"
+              className="overflow-hidden rounded-lg border border-border-warm/70 bg-cream"
+            >
+              <div className="flex items-center justify-between gap-2 border-b border-border-warm/60 bg-cream px-4 py-2.5 sm:px-5">
+                <p className="text-xs font-medium text-taupe tabular-nums">
+                  Global add-ons ({globalAddons.length})
+                </p>
+              </div>
+              <div className="divide-y divide-border-warm/70 px-4 sm:px-5">
+                {globalAddons.map((addon) => (
+                  <ServiceAddonRow
+                    key={addon.id}
+                    addon={addon}
+                    isMutating={isMutating}
+                    onEditAddon={openEditAddon}
+                    onToggleAddonActive={(addonId) => {
+                      toggleAddonMutation.mutate(addonId);
+                    }}
+                    onDeleteAddon={requestDeleteAddon}
+                  />
+                ))}
+              </div>
+            </section>
+          )}
+        </div>
       )}
 
       <ServiceEditorModal
@@ -183,6 +275,50 @@ export function AdminServicesPage() {
           await upsertAddonMutation.mutateAsync({ payload, addonId });
         }}
       />
+
+      <PortalModal
+        isOpen={pendingDelete !== null}
+        onClose={handleCloseDeleteModal}
+        title={
+          pendingDelete?.kind === 'service'
+            ? 'Delete service package'
+            : 'Delete add-on'
+        }
+        description={
+          pendingDelete?.kind === 'service'
+            ? `Remove "${pendingDelete.service.name}" from your catalog? Services referenced by existing bookings cannot be deleted—deactivate them instead.`
+            : pendingDelete?.kind === 'addon'
+              ? `Remove "${pendingDelete.addon.name}" from your catalog? Add-ons linked to existing bookings cannot be deleted—disable them instead.`
+              : undefined
+        }
+        size="sm"
+        footer={
+          <div className="flex flex-wrap items-center justify-end gap-2.5">
+            <PortalButton
+              variant="secondary"
+              size="md"
+              disabled={isMutating}
+              onClick={handleCloseDeleteModal}
+            >
+              Cancel
+            </PortalButton>
+            <PortalButton
+              variant="danger"
+              size="md"
+              disabled={isMutating}
+              onClick={() => {
+                void handleConfirmDelete();
+              }}
+            >
+              Delete
+            </PortalButton>
+          </div>
+        }
+      >
+        <p className="text-sm text-taupe">
+          This action removes the item from your active service configuration.
+        </p>
+      </PortalModal>
     </div>
   );
 }

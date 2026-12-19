@@ -1,84 +1,28 @@
-import { useQueryClient } from '@tanstack/react-query';
-import { useCallback } from 'react';
-import { useLocation, useNavigate } from 'react-router';
-import { registerClient } from '../../../api/auth.api';
-import { syncAuthSession } from '../../../api/queryClient';
-import { TextField } from '../../../components/ui/TextField';
-import { notifySuccess } from '../../../lib/toast';
-import { resolvePostAuthRedirect } from '../../../routes/routeRedirect';
-import type { SignUpValues } from '../../../types/api.types';
-import { useAuthForm } from '../hooks/useAuthForm';
-import {
-  buildErrorSummaryItems,
-  validateSignUp,
-} from '../utils/authValidation';
+import { Link } from 'react-router';
+import { PHONE_MAX_LENGTH } from '../../../shared/lib/validation';
+import { TextField } from '../../../shared/ui/TextField';
+import { useSignUpController } from '../hooks/useSignUpController';
 import { AuthSubmitButton } from './AuthSubmitButton';
 import { FormErrorSummary } from './FormErrorSummary';
 import { PasswordField } from './PasswordField';
 
-const INITIAL_SIGN_UP_VALUES: SignUpValues = {
-  name: '',
-  email: '',
-  phone: '',
-  password: '',
-  password_confirmation: '',
-};
-
-const SIGN_UP_ERROR_FIELDS: ReadonlyArray<readonly [keyof SignUpValues, string]> = [
-  ['name', 'signup-name'],
-  ['email', 'signup-email'],
-  ['phone', 'signup-phone'],
-  ['password', 'signup-password'],
-  ['password_confirmation', 'signup-password-confirmation'],
-];
-
-const SIGN_UP_FIELD_KEYS: ReadonlyArray<keyof SignUpValues> =
-  SIGN_UP_ERROR_FIELDS.map(([field]) => field);
-
-const SIGN_UP_FORM_OPTIONS = { resetOnSuccess: true } as const;
-
 export function SignUpForm() {
-  const navigate = useNavigate();
-  const location = useLocation();
-  const queryClient = useQueryClient();
-
-  const handleSignUpSubmit = useCallback(
-    async (formValues: SignUpValues): Promise<void> => {
-      const user = await registerClient(formValues);
-      syncAuthSession(queryClient, user);
-      notifySuccess(
-        'Account created',
-        'Check your email for a verification link before booking.',
-      );
-      void navigate(
-        resolvePostAuthRedirect(location.state, user.role, '/bookings'),
-        { replace: true },
-      );
-    },
-    [location.state, navigate, queryClient],
-  );
-
   const {
     values,
     errors,
-    submitAttempted,
-    status,
+    isSubmitting,
+    isSuccess,
+    isLocked,
+    summaryItems,
     errorSummaryRef,
     setFieldValue,
     handleBlur,
     handleSubmit,
-  } = useAuthForm(
-    INITIAL_SIGN_UP_VALUES,
-    validateSignUp,
-    handleSignUpSubmit,
-    SIGN_UP_FIELD_KEYS,
-    SIGN_UP_FORM_OPTIONS,
-  );
-
-  const isSubmitting = status === 'submitting';
-  const summaryItems = submitAttempted
-    ? buildErrorSummaryItems(errors, SIGN_UP_ERROR_FIELDS)
-    : [];
+    handlePhoneKeyDown,
+    handlePhoneBeforeInput,
+    handlePhoneChange,
+    handlePhonePaste,
+  } = useSignUpController();
 
   return (
     <form onSubmit={handleSubmit} noValidate className="flex flex-col gap-5">
@@ -95,7 +39,7 @@ export function SignUpForm() {
         onChange={(event) => setFieldValue('name', event.target.value)}
         onBlur={() => handleBlur('name')}
         error={errors.name}
-        disabled={isSubmitting}
+        disabled={isLocked}
       />
 
       <TextField
@@ -110,23 +54,28 @@ export function SignUpForm() {
         onChange={(event) => setFieldValue('email', event.target.value)}
         onBlur={() => handleBlur('email')}
         error={errors.email}
-        disabled={isSubmitting}
+        disabled={isLocked}
       />
 
       <TextField
         id="signup-phone"
         name="phone"
         type="tel"
-        inputMode="tel"
+        inputMode="numeric"
         autoComplete="tel"
+        maxLength={PHONE_MAX_LENGTH}
+        pattern="09[0-9]{9}"
         label="Mobile number"
-        placeholder="0917 123 4567"
-        hint="We'll text appointment updates here."
+        placeholder="09171234567"
+        hint="PH mobile format only (09XXXXXXXXX), 11 digits, no symbols or letters."
         value={values.phone}
-        onChange={(event) => setFieldValue('phone', event.target.value)}
+        onKeyDown={handlePhoneKeyDown}
+        onBeforeInput={handlePhoneBeforeInput}
+        onChange={handlePhoneChange}
+        onPaste={handlePhonePaste}
         onBlur={() => handleBlur('phone')}
         error={errors.phone}
-        disabled={isSubmitting}
+        disabled={isLocked}
       />
 
       <PasswordField
@@ -135,12 +84,12 @@ export function SignUpForm() {
         label="Password"
         autoComplete="new-password"
         placeholder="Create a password"
-        hint="At least 8 characters."
+        hint="At least 8 characters with at least one letter and one number."
         value={values.password}
         onChange={(nextValue) => setFieldValue('password', nextValue)}
         onBlur={() => handleBlur('password')}
         error={errors.password}
-        disabled={isSubmitting}
+        disabled={isLocked}
       />
 
       <PasswordField
@@ -155,17 +104,34 @@ export function SignUpForm() {
         }
         onBlur={() => handleBlur('password_confirmation')}
         error={errors.password_confirmation}
-        disabled={isSubmitting}
+        disabled={isLocked}
       />
 
       <AuthSubmitButton
         isSubmitting={isSubmitting}
+        isSuccess={isSuccess}
         idleLabel="Create account"
         submittingLabel="Creating account…"
+        successLabel="Account created"
       />
 
-      <p className="text-xs leading-relaxed text-taupe">
+      <p className="text-xs font-normal leading-[1.45] text-taupe">
         We&apos;ll email you a link to verify your address before you can book.
+        By creating an account, you agree to our{' '}
+        <Link
+          to="/terms"
+          className="font-medium text-rosewood underline underline-offset-4 transition-colors hover:text-espresso"
+        >
+          Terms &amp; Conditions
+        </Link>{' '}
+        and{' '}
+        <Link
+          to="/privacy"
+          className="font-medium text-rosewood underline underline-offset-4 transition-colors hover:text-espresso"
+        >
+          Privacy Policy
+        </Link>
+        .
       </p>
     </form>
   );

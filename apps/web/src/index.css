@@ -10,22 +10,38 @@
   --color-blush-400: #d99aa3;
   --color-rosewood: #8f4a56;
   --color-espresso: #261d1b;
-  --color-taupe: #6f625d;
+  --color-taupe: #594d48;
   --color-champagne: #c8a26a;
   --color-border-warm: #e4d8cf;
+  --shadow-input-focus: 0 0 0 3px color-mix(in srgb, #261d1b 6%, transparent);
+  --shadow-input-error: 0 0 0 3px color-mix(in srgb, #8f4a56 12%, transparent);
 }
 
 @layer base {
+  html {
+    scroll-behavior: smooth;
+  }
+
   html,
   body {
     overflow-x: clip;
     background-color: var(--color-cream);
     color: var(--color-espresso);
     font-family: var(--font-sans);
+    font-weight: 400;
+    line-height: 1.45;
     caret-color: var(--color-rosewood);
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
     scrollbar-color: var(--color-border-warm) var(--color-cream);
+  }
+
+  time {
+    font-variant-numeric: tabular-nums;
+  }
+
+  svg.lucide {
+    stroke-width: 1.75;
   }
 
   ::selection {
@@ -35,6 +51,43 @@
 
   a {
     text-underline-offset: 0.22em;
+  }
+
+  :is(
+      a[href],
+      button,
+      summary,
+      [role="button"],
+      [role="tab"],
+      input[type="checkbox"],
+      input[type="radio"]
+    ) {
+    transition-property:
+      color, background-color, border-color, box-shadow, opacity, transform,
+      scale, translate;
+    transition-duration: 160ms;
+    transition-timing-function: cubic-bezier(0.2, 0.9, 0.3, 1);
+  }
+
+  :is(
+      button:not(:disabled):not([data-motion-control]),
+      [role="button"]:not([aria-disabled="true"]):not([data-motion-control]),
+      [role="tab"]:not([aria-disabled="true"]):not([data-motion-control]),
+      summary:not([data-motion-control])
+    ):active {
+    scale: 0.98;
+  }
+
+  :is(input[type="checkbox"], input[type="radio"]):not(:disabled):active {
+    scale: 0.94;
+  }
+
+  a[href]:not([data-motion-control]):active {
+    opacity: 0.84;
+  }
+
+  a[href]:not([data-motion-control]):not(p a, li p a, dd a):active {
+    scale: 0.985;
   }
 
   h1,
@@ -54,10 +107,93 @@
     text-wrap: pretty;
   }
 
-  :is(a, button, input, select, textarea, [tabindex]):focus-visible {
+  :is(
+      a,
+      button,
+      input[type="checkbox"],
+      input[type="radio"],
+      [tabindex]
+    ):focus-visible {
     outline: 2px solid var(--color-rosewood);
     outline-offset: 2px;
   }
+
+  :is(
+      input:not([type="checkbox"]):not([type="radio"]):not([type="file"]),
+      select,
+      textarea,
+      header a,
+      nav a,
+      nav button,
+      [role="tab"]
+    ):focus:not(:focus-visible) {
+    outline: none;
+  }
+
+  :is(
+      input:not([type="checkbox"]):not([type="radio"]):not([type="file"]),
+      select,
+      textarea
+    ):focus-visible {
+    outline: none;
+  }
+
+  :is(header a, nav a, nav button, [role="tab"]):focus-visible {
+    outline: 2px solid var(--color-rosewood);
+    outline-offset: 2px;
+  }
+}
+
+@keyframes mbf-toast-enter {
+  from {
+    opacity: 0;
+    translate: 0 12px;
+    scale: 0.97;
+  }
+
+  to {
+    opacity: 1;
+    translate: 0 0;
+    scale: 1;
+  }
+}
+
+@keyframes mbf-input-shake {
+  0%,
+  100% {
+    transform: translateX(0);
+  }
+
+  22% {
+    transform: translateX(-4px);
+  }
+
+  48% {
+    transform: translateX(3px);
+  }
+
+  74% {
+    transform: translateX(-2px);
+  }
+}
+
+.mbf-toast {
+  animation: mbf-toast-enter 220ms cubic-bezier(0.16, 1, 0.3, 1) both;
+  transition:
+    opacity 160ms cubic-bezier(0.2, 0.9, 0.3, 1),
+    translate 160ms cubic-bezier(0.2, 0.9, 0.3, 1),
+    scale 160ms cubic-bezier(0.2, 0.9, 0.3, 1);
+}
+
+[data-sonner-toast][data-removed='true'] .mbf-toast,
+[data-sonner-toast][data-removed='true'].mbf-toast {
+  opacity: 0;
+  translate: 0 8px;
+  scale: 0.97;
+}
+
+.mbf-input-shake {
+  animation: mbf-input-shake 280ms cubic-bezier(0.16, 1, 0.3, 1);
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -70,5 +206,18 @@
   *::after {
     animation-duration: 0.01ms !important;
     animation-iteration-count: 1 !important;
+  }
+
+  :is(
+      a[href],
+      button,
+      summary,
+      [role="button"],
+      [role="tab"],
+      input[type="checkbox"],
+      input[type="radio"]
+    ):active {
+    scale: none !important;
+    translate: none !important;
   }
 }

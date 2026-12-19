@@ -1,10 +1,11 @@
 import { useMemo, useState } from 'react';
 import type { KeyboardEvent } from 'react';
-import type { AdminBooking } from '../../../types/admin.types';
-import { adminNavItems } from '../data/adminNavigation';
+import { useDebouncedValue } from '../../../shared/hooks/useDebouncedValue';
+import { adminNavItems } from '../constants/adminNavigation';
+import { useAdminBookingsQuery } from './useAdminBookings';
 
 export function useQuickJumpSearch(
-  bookings: AdminBooking[],
+  isOpen: boolean,
   onNavigateRoute: (to: string) => void,
   onInspectBooking: (bookingId: string) => void,
 ) {
@@ -12,6 +13,15 @@ export function useQuickJumpSearch(
   const [activeIndex, setActiveIndex] = useState(0);
 
   const normalizedQuery = query.trim().toLowerCase();
+  const debouncedQuery = useDebouncedValue(normalizedQuery, 200);
+
+  const { data: bookingsPage } = useAdminBookingsQuery(
+    {
+      search: debouncedQuery || undefined,
+      per_page: 5,
+    },
+    { enabled: isOpen },
+  );
 
   const matchingRoutes = useMemo(() => {
     if (!normalizedQuery) {
@@ -24,24 +34,10 @@ export function useQuickJumpSearch(
     );
   }, [normalizedQuery]);
 
-  const matchingBookings = useMemo(() => {
-    const source = normalizedQuery
-      ? bookings.filter(
-          (booking) =>
-            booking.client_name.toLowerCase().includes(normalizedQuery) ||
-            booking.reference_code.toLowerCase().includes(normalizedQuery) ||
-            booking.service_name_snapshot
-              .toLowerCase()
-              .includes(normalizedQuery),
-        )
-      : bookings.filter(
-          (booking) =>
-            booking.status === 'pending_verification' ||
-            booking.status === 'confirmed',
-        );
-
-    return source.slice(0, 5);
-  }, [bookings, normalizedQuery]);
+  const matchingBookings = useMemo(
+    () => (bookingsPage?.data ?? []).slice(0, 5),
+    [bookingsPage?.data],
+  );
 
   const totalResults = matchingRoutes.length + matchingBookings.length;
   const boundedIndex =

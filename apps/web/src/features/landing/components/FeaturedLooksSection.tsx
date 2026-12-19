@@ -1,11 +1,12 @@
 import { motion } from 'motion/react';
 import { Link } from 'react-router';
-import { Reveal } from '../../../components/motion/Reveal';
-import { StaggerGroup } from '../../../components/motion/StaggerGroup';
-import { StaggerItem } from '../../../components/motion/StaggerItem';
-import { Container } from '../../../components/ui/Container';
-import { cardHoverLift, quickTransition } from '../../../lib/motion';
-import { referenceLooks } from '../data/landingContent';
+import { Reveal } from '../../../shared/motion/Reveal';
+import { StaggerGroup } from '../../../shared/motion/StaggerGroup';
+import { StaggerItem } from '../../../shared/motion/StaggerItem';
+import { Container } from '../../../shared/ui/Container';
+import { cardHoverLift, quickTransition } from '../../../shared/lib/motion';
+import { referenceLooks } from '../constants/landingContent';
+import { PortraitImageFrame } from './PortraitImageFrame';
 
 export function FeaturedLooksSection() {
   return (
@@ -21,7 +22,7 @@ export function FeaturedLooksSection() {
             </h2>
           </div>
           <div className="lg:col-span-5">
-            <p className="max-w-[46ch] text-base leading-[1.7] tracking-[0.01em] text-cream/85">
+            <p className="max-w-[46ch] text-base font-normal leading-[1.5] text-cream/90">
               Every occasion is different, and your beauty look should reflect
               your personal style. Explore the available services and choose the
               one that suits your needs.
@@ -33,21 +34,18 @@ export function FeaturedLooksSection() {
           {referenceLooks.map((look, index) => (
             <StaggerItem key={look.id}>
               <motion.div whileHover={cardHoverLift} transition={quickTransition}>
-                <Link to="/portfolio" className="group block">
+                <Link to="/services" className="group block">
                   <Reveal variant="curtain" delay={index * 0.05}>
-                    <div className="aspect-[4/5] w-full overflow-hidden rounded-md bg-sand/10">
-                      <img
-                        src={look.imageUrl}
-                        alt={look.title}
-                        loading="lazy"
-                        className="h-full w-full object-cover object-top transition-transform duration-500 ease-out group-hover:scale-[1.04]"
-                      />
-                    </div>
+                    <PortraitImageFrame
+                      src={look.imageUrl}
+                      alt={look.title}
+                      containerClassName="bg-sand/10"
+                    />
                   </Reveal>
-                  <h3 className="mt-4 font-display text-[1.625rem] font-normal italic leading-[1.15] tracking-[-0.015em] text-cream transition-colors group-hover:text-blush-400">
+                  <h3 className="mt-4 font-display text-[1.625rem] font-normal italic leading-[1.12] tracking-[-0.015em] text-cream transition-colors group-hover:text-blush-400">
                     {look.title}
                   </h3>
-                  <p className="mt-2 text-sm leading-[1.68] tracking-[0.01em] text-cream/80">
+                  <p className="mt-2 text-sm font-normal leading-[1.48] text-cream/90">
                     {look.description}
                   </p>
                 </Link>

@@ -1,17 +1,13 @@
-import { ArrowDown, ArrowUp, ChevronDown, Edit3, Plus } from 'lucide-react';
-import { AnimatePresence, motion } from 'motion/react';
-import { Badge } from '../../../components/ui/Badge';
-import { PortalButton } from '../../../components/ui/PortalButton';
-import { portalCompactIconButtonClassName } from '../../../components/ui/portalControlStyles';
+import { ArrowDown, ArrowUp, Edit3 } from 'lucide-react';
 import {
   formatDurationMinutes,
   formatPhpFromCentavos,
-} from '../../../lib/currency';
-import {
-  adminAccordionVariants,
-  adminQuickTransition,
-} from '../utils/adminMotion';
-import type { ServiceCatalogItemProps } from '../types/adminFeature.types';
+} from '../../../shared/lib/currency';
+import { Badge } from '../../../shared/ui/Badge';
+import { PortalButton } from '../../../shared/ui/PortalButton';
+import { portalCompactIconButtonClassName } from '../../../shared/ui/portalControlStyles';
+import type { ServiceCatalogItemProps } from '../types/adminCatalog.types';
+import { ServiceAddonsPanel } from './services/ServiceAddonsPanel';
 
 export function ServiceCatalogItem({
   service,
@@ -23,9 +19,11 @@ export function ServiceCatalogItem({
   onReorder,
   onEditService,
   onToggleServiceActive,
+  onDeleteService,
   onAddAddon,
   onEditAddon,
   onToggleAddonActive,
+  onDeleteAddon,
 }: ServiceCatalogItemProps) {
   return (
     <article className="px-4 py-5 sm:px-5">
@@ -39,7 +37,7 @@ export function ServiceCatalogItem({
             {!service.is_active && <Badge variant="blush">Inactive</Badge>}
           </div>
 
-          <p className="mt-1.5 max-w-[62ch] text-sm leading-[1.55] text-pretty text-taupe">
+          <p className="mt-1.5 max-w-[62ch] text-sm font-normal leading-[1.45] text-pretty text-taupe">
             {service.description}
           </p>
 
@@ -88,6 +86,7 @@ export function ServiceCatalogItem({
             variant="secondary"
             size="sm"
             disabled={isMutating}
+            aria-label={`Edit ${service.name}`}
             onClick={onEditService}
           >
             <Edit3 className="h-3.5 w-3.5" aria-hidden="true" />
@@ -97,105 +96,38 @@ export function ServiceCatalogItem({
             variant={service.is_active ? 'quiet' : 'accent'}
             size="sm"
             disabled={isMutating}
+            aria-label={
+              service.is_active
+                ? `Pause ${service.name}`
+                : `Activate ${service.name}`
+            }
             onClick={onToggleServiceActive}
           >
-            {service.is_active ? 'Deactivate' : 'Activate'}
+            {service.is_active ? 'Pause' : 'Activate'}
           </PortalButton>
-        </div>
-      </div>
-
-      <div className="mt-4 border-t border-border-warm/70 pt-3">
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <button
-            type="button"
-            onClick={onToggleExpand}
-            aria-expanded={isExpanded}
-            className="inline-flex min-h-9 items-center gap-2 text-xs font-semibold text-espresso transition-colors hover:text-rosewood focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-rosewood cursor-pointer"
+          <PortalButton
+            variant="quiet"
+            size="sm"
+            disabled={isMutating}
+            aria-label={`Delete ${service.name}`}
+            className="text-rosewood hover:bg-blush-100"
+            onClick={onDeleteService}
           >
-            <span className="tabular-nums">
-              Add-ons ({service.addons.length})
-            </span>
-            <motion.span
-              animate={{ rotate: isExpanded ? 180 : 0 }}
-              transition={adminQuickTransition}
-              className="inline-flex shrink-0"
-            >
-              <ChevronDown className="h-4 w-4" aria-hidden="true" />
-            </motion.span>
-          </button>
-          <PortalButton variant="quiet" size="sm" onClick={onAddAddon}>
-            <Plus className="h-3.5 w-3.5" aria-hidden="true" />
-            <span>Add to service</span>
+            Delete
           </PortalButton>
         </div>
-
-        <AnimatePresence initial={false}>
-          {isExpanded && (
-            <motion.div
-              key="addons-panel"
-              initial="collapsed"
-              animate="expanded"
-              exit="collapsed"
-              variants={adminAccordionVariants}
-              className="overflow-hidden"
-            >
-              <div className="mt-2 divide-y divide-border-warm/70 border-t border-border-warm/70">
-                {service.addons.length === 0 ? (
-                  <p className="py-3 text-xs text-taupe">
-                    No add-ons attached to this service yet.
-                  </p>
-                ) : (
-                  service.addons.map((addon) => (
-                    <div
-                      key={addon.id}
-                      className="flex flex-wrap items-center justify-between gap-3 py-3 text-xs"
-                    >
-                      <div className="min-w-0">
-                        <div className="flex flex-wrap items-center gap-2">
-                          <span className="font-semibold text-espresso">
-                            {addon.name}
-                          </span>
-                          <Badge variant={addon.is_active ? 'sand' : 'blush'}>
-                            {addon.is_active ? 'Active' : 'Inactive'}
-                          </Badge>
-                          {addon.service_id === null && (
-                            <Badge variant="champagne">Global</Badge>
-                          )}
-                        </div>
-                        <div className="mt-1 flex flex-wrap items-center gap-x-4 gap-y-0.5 text-taupe tabular-nums">
-                          <span>
-                            +{formatPhpFromCentavos(addon.price_centavos)}
-                          </span>
-                          <span>+{addon.extra_minutes} min</span>
-                          <span>Max qty {addon.max_quantity}</span>
-                        </div>
-                      </div>
-                      <div className="flex items-center gap-2">
-                        <PortalButton
-                          variant="secondary"
-                          size="sm"
-                          disabled={isMutating}
-                          onClick={() => onEditAddon(addon)}
-                        >
-                          Edit
-                        </PortalButton>
-                        <PortalButton
-                          variant="quiet"
-                          size="sm"
-                          disabled={isMutating}
-                          onClick={() => onToggleAddonActive(addon.id)}
-                        >
-                          {addon.is_active ? 'Disable' : 'Enable'}
-                        </PortalButton>
-                      </div>
-                    </div>
-                  ))
-                )}
-              </div>
-            </motion.div>
-          )}
-        </AnimatePresence>
       </div>
+
+      <ServiceAddonsPanel
+        addons={service.addons}
+        isExpanded={isExpanded}
+        isMutating={isMutating}
+        onToggleExpand={onToggleExpand}
+        onAddAddon={onAddAddon}
+        onEditAddon={onEditAddon}
+        onToggleAddonActive={onToggleAddonActive}
+        onDeleteAddon={onDeleteAddon}
+      />
     </article>
   );
 }

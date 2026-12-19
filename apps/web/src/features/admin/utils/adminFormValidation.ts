@@ -1,19 +1,26 @@
-import { parsePesosToCentavos } from '../../../lib/currency';
-import { parseUuid } from '../../../lib/validation';
+import { parsePesosToCentavos } from '../../../shared/lib/currency';
+import { parseUuid } from '../../../shared/lib/validation';
 import type {
-  AvailabilityRuleInput,
   UpsertAddonPayload,
-  UpsertAvailabilityOverridePayload,
-  UpsertPortfolioItemPayload,
   UpsertServicePayload,
-} from '../../../types/admin.types';
-import type {
-  CouponDiscountType,
-  LoyaltyPolicy,
-} from '../../../types/booking.types';
-import type { ServiceCategory } from '../../../types/catalog.types';
-import { weekdayNames } from '../data/adminNavigation';
-import type { ValidationResult } from '../types/adminFeature.types';
+} from '../../../shared/types/admin.types';
+import type { ServiceCategory } from '../../../shared/types/catalog.types';
+import type { ValidationResult } from '../types/adminNav.types';
+
+const MAX_MONEY_CENTAVOS = 100_000_000;
+const MAX_SERVICE_NAME_LENGTH = 120;
+const MAX_SERVICE_DESCRIPTION_LENGTH = 2000;
+const MAX_ADDON_NAME_LENGTH = 120;
+const MAX_ADDON_DESCRIPTION_LENGTH = 255;
+
+function parseStrictNonNegativeInt(raw: string): number | null {
+  const trimmed = raw.trim();
+  if (!/^\d+$/.test(trimmed)) {
+    return null;
+  }
+  const parsed = Number.parseInt(trimmed, 10);
+  return Number.isSafeInteger(parsed) ? parsed : null;
+}
 
 export function validateServiceForm(input: {
   name: string;
@@ -21,44 +28,51 @@ export function validateServiceForm(input: {
   description: string;
   durationMinutes: string;
   basePricePesos: string;
-  depositPesos: string;
   isActive: boolean;
 }): ValidationResult<UpsertServicePayload> {
-  const parsedDuration = Number.parseInt(input.durationMinutes, 10);
-  const parsedBase = parsePesosToCentavos(input.basePricePesos);
-  const parsedDeposit = parsePesosToCentavos(input.depositPesos);
+  const trimmedName = input.name.trim();
+  const trimmedDescription = input.description.trim();
+  const parsedDuration = parseStrictNonNegativeInt(input.durationMinutes);
+  const parsedBase = parsePesosToCentavos(input.basePricePesos, {
+    maxCentavos: MAX_MONEY_CENTAVOS,
+  });
 
-  if (!input.name.trim() || !input.description.trim()) {
+  if (!trimmedName || !trimmedDescription) {
     return { ok: false, error: 'Service name and description are required.' };
   }
-  if (Number.isNaN(parsedDuration) || parsedDuration <= 0) {
+  if (trimmedName.length > MAX_SERVICE_NAME_LENGTH) {
     return {
       ok: false,
-      error: 'Duration must be a positive number of minutes.',
+      error: `Service name must be ${MAX_SERVICE_NAME_LENGTH} characters or fewer.`,
     };
   }
-  if (parsedBase === null || parsedDeposit === null) {
+  if (trimmedDescription.length > MAX_SERVICE_DESCRIPTION_LENGTH) {
     return {
       ok: false,
-      error: 'Enter valid PHP amounts (up to 2 decimal places).',
+      error: `Description must be ${MAX_SERVICE_DESCRIPTION_LENGTH} characters or fewer.`,
     };
   }
-  if (parsedDeposit > parsedBase) {
+  if (parsedDuration === null || parsedDuration < 1 || parsedDuration > 720) {
     return {
       ok: false,
-      error: 'Required deposit cannot exceed the base service price.',
+      error: 'Duration must be between 1 and 720 minutes.',
+    };
+  }
+  if (parsedBase === null) {
+    return {
+      ok: false,
+      error: 'Enter a valid PHP price up to ₱1,000,000.00.',
     };
   }
 
   return {
     ok: true,
     data: {
-      name: input.name.trim(),
+      name: trimmedName,
       category: input.category,
-      description: input.description.trim(),
+      description: trimmedDescription,
       duration_minutes: parsedDuration,
       base_price_centavos: parsedBase,
-      deposit_centavos: parsedDeposit,
       is_active: input.isActive,
     },
   };
@@ -66,7 +80,7 @@ export function validateServiceForm(input: {
 
 function parseOptionalServiceId(
   value: string,
-  emptySentinel: 'global' | 'none',
+  emptySentinel: 'global',
 ): { ok: true; value: string | null } | { ok: false } {
   if (value === emptySentinel) {
     return { ok: true, value: null };
@@ -87,185 +101,62 @@ export function validateAddonForm(input: {
   maxQuantity: string;
   isActive: boolean;
 }): ValidationResult<UpsertAddonPayload> {
-  const parsedPrice = parsePesosToCentavos(input.pricePesos);
-  const parsedExtra = Number.parseInt(input.extraMinutes, 10);
-  const parsedMaxQty = Number.parseInt(input.maxQuantity, 10);
+  const trimmedName = input.name.trim();
+  const trimmedDescription = input.description.trim();
+  const parsedPrice = parsePesosToCentavos(input.pricePesos, {
+    maxCentavos: MAX_MONEY_CENTAVOS,
+  });
+  const parsedExtra = parseStrictNonNegativeInt(input.extraMinutes);
+  const parsedMaxQty = parseStrictNonNegativeInt(input.maxQuantity);
   const parsedServiceId = parseOptionalServiceId(input.serviceIdValue, 'global');
 
-  if (!input.name.trim()) {
+  if (!trimmedName) {
     return { ok: false, error: 'Add-on name is required.' };
+  }
+  if (trimmedName.length > MAX_ADDON_NAME_LENGTH) {
+    return {
+      ok: false,
+      error: `Add-on name must be ${MAX_ADDON_NAME_LENGTH} characters or fewer.`,
+    };
+  }
+  if (trimmedDescription.length > MAX_ADDON_DESCRIPTION_LENGTH) {
+    return {
+      ok: false,
+      error: `Description must be ${MAX_ADDON_DESCRIPTION_LENGTH} characters or fewer.`,
+    };
   }
   if (!parsedServiceId.ok) {
     return { ok: false, error: 'Select a valid service scope for this add-on.' };
   }
   if (parsedPrice === null) {
-    return { ok: false, error: 'Enter a valid PHP price amount.' };
+    return {
+      ok: false,
+      error: 'Enter a valid PHP price up to ₱1,000,000.00.',
+    };
   }
-  if (Number.isNaN(parsedExtra) || parsedExtra < 0) {
-    return { ok: false, error: 'Extra minutes must be 0 or greater.' };
+  if (parsedExtra === null || parsedExtra < 0 || parsedExtra > 480) {
+    return {
+      ok: false,
+      error: 'Extra minutes must be between 0 and 480.',
+    };
   }
-  if (Number.isNaN(parsedMaxQty) || parsedMaxQty < 1) {
-    return { ok: false, error: 'Max quantity must be at least 1.' };
+  if (parsedMaxQty === null || parsedMaxQty < 1 || parsedMaxQty > 50) {
+    return {
+      ok: false,
+      error: 'Max quantity must be between 1 and 50.',
+    };
   }
 
   return {
     ok: true,
     data: {
       service_id: parsedServiceId.value,
-      name: input.name.trim(),
-      description: input.description.trim() || null,
+      name: trimmedName,
+      description: trimmedDescription || null,
       price_centavos: parsedPrice,
       extra_minutes: parsedExtra,
       max_quantity: parsedMaxQty,
       is_active: input.isActive,
-    },
-  };
-}
-
-export function validatePortfolioForm(input: {
-  title: string;
-  category: ServiceCategory;
-  serviceIdValue: string;
-  caption: string;
-  previewUrl: string;
-  isPublished: boolean;
-}): ValidationResult<UpsertPortfolioItemPayload> {
-  const parsedServiceId = parseOptionalServiceId(input.serviceIdValue, 'none');
-
-  if (!input.title.trim()) {
-    return { ok: false, error: 'Look title is required.' };
-  }
-  if (!parsedServiceId.ok) {
-    return { ok: false, error: 'Select a valid linked service.' };
-  }
-  if (!input.previewUrl) {
-    return {
-      ok: false,
-      error: 'Upload a JPEG, PNG, or WEBP portfolio image.',
-    };
-  }
-
-  return {
-    ok: true,
-    data: {
-      title: input.title.trim(),
-      category: input.category,
-      service_id: parsedServiceId.value,
-      caption: input.caption.trim() || null,
-      public_url: input.previewUrl,
-      is_published: input.isPublished,
-    },
-  };
-}
-
-export function validateDateOverrideForm(input: {
-  date: string;
-  isClosed: boolean;
-  startTime: string;
-  endTime: string;
-  reason: string;
-}): ValidationResult<UpsertAvailabilityOverridePayload> {
-  if (!input.date) {
-    return { ok: false, error: 'Select a target Asia/Manila date.' };
-  }
-  if (!input.isClosed && input.startTime >= input.endTime) {
-    return {
-      ok: false,
-      error: 'Custom end time must be later than start time.',
-    };
-  }
-
-  return {
-    ok: true,
-    data: {
-      date: input.date,
-      is_closed: input.isClosed,
-      start_time: input.isClosed ? null : input.startTime,
-      end_time: input.isClosed ? null : input.endTime,
-      reason: input.reason.trim() || null,
-    },
-  };
-}
-
-export function validateWeeklyRules(
-  rules: AvailabilityRuleInput[],
-): string | null {
-  for (const rule of rules) {
-    if (rule.is_active && rule.start_time >= rule.end_time) {
-      return `${weekdayNames[rule.day_of_week]} end time must be later than start time.`;
-    }
-  }
-  return null;
-}
-
-export function validateLoyaltyPolicyForm(
-  input: {
-    isActive: boolean;
-    requiredCompleted: string;
-    repeatsEveryMilestone: boolean;
-    autoIssue: boolean;
-    discountType: CouponDiscountType;
-    discountPesos: string;
-    discountPercent: string;
-    validityDays: string;
-    codePrefix: string;
-  },
-  fallbackPolicy: LoyaltyPolicy,
-): ValidationResult<LoyaltyPolicy> {
-  const parsedRequired = Number.parseInt(input.requiredCompleted, 10);
-  const parsedPesosCentavos = parsePesosToCentavos(input.discountPesos);
-  const parsedPercent = Number.parseInt(input.discountPercent, 10);
-  const parsedValidity = Number.parseInt(input.validityDays, 10);
-
-  if (Number.isNaN(parsedRequired) || parsedRequired < 1) {
-    return {
-      ok: false,
-      error: 'Completed sessions required must be at least 1.',
-    };
-  }
-  if (
-    input.discountType === 'fixed_centavos' &&
-    (parsedPesosCentavos === null || parsedPesosCentavos <= 0)
-  ) {
-    return {
-      ok: false,
-      error: 'Enter a valid PHP discount amount above zero.',
-    };
-  }
-  if (
-    input.discountType === 'percentage' &&
-    (Number.isNaN(parsedPercent) || parsedPercent < 1 || parsedPercent > 90)
-  ) {
-    return {
-      ok: false,
-      error: 'Percentage discount must be between 1 and 90.',
-    };
-  }
-  if (Number.isNaN(parsedValidity) || parsedValidity < 7) {
-    return { ok: false, error: 'Coupon validity must be at least 7 days.' };
-  }
-  if (!input.codePrefix.trim()) {
-    return {
-      ok: false,
-      error: 'Enter a short coupon code prefix such as MBF-LOYAL.',
-    };
-  }
-
-  return {
-    ok: true,
-    data: {
-      is_active: input.isActive,
-      required_completed_bookings: parsedRequired,
-      repeats_every_milestone: input.repeatsEveryMilestone,
-      discount_type: input.discountType,
-      discount_amount_centavos:
-        parsedPesosCentavos ?? fallbackPolicy.discount_amount_centavos,
-      discount_percentage: Number.isNaN(parsedPercent)
-        ? fallbackPolicy.discount_percentage
-        : parsedPercent,
-      validity_days: parsedValidity,
-      code_prefix: input.codePrefix.trim().toUpperCase(),
-      auto_issue_on_completion: input.autoIssue,
     },
   };
 }

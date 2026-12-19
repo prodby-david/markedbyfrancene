@@ -1,9 +1,9 @@
-import { Reveal } from '../../../components/motion/Reveal';
-import { StaggerGroup } from '../../../components/motion/StaggerGroup';
-import { StaggerItem } from '../../../components/motion/StaggerItem';
-import { ButtonLink } from '../../../components/ui/Button';
-import { Container } from '../../../components/ui/Container';
-import { bookingJourneySteps } from '../data/landingContent';
+import { Reveal } from '../../../shared/motion/Reveal';
+import { StaggerGroup } from '../../../shared/motion/StaggerGroup';
+import { StaggerItem } from '../../../shared/motion/StaggerItem';
+import { ButtonLink } from '../../../shared/ui/Button';
+import { Container } from '../../../shared/ui/Container';
+import { bookingJourneySteps } from '../constants/landingContent';
 
 export function BookingJourneySection() {
   return (
@@ -18,7 +18,7 @@ export function BookingJourneySection() {
               <h2 className="font-display text-[clamp(2.75rem,5.5vw,4.5rem)] font-normal italic leading-[0.98] tracking-[-0.02em] text-espresso">
                 how booking works
               </h2>
-              <p className="mt-6 max-w-[46ch] text-sm leading-[1.68] text-espresso/90">
+              <p className="mt-5 max-w-[46ch] text-sm font-normal leading-[1.5] text-espresso">
                 <strong className="font-semibold text-espresso">Important reminder:</strong>{' '}
                 Filling out the booking form alone does not guarantee or confirm
                 your appointment. Your booking will only be considered confirmed
@@ -26,7 +26,7 @@ export function BookingJourneySection() {
               </p>
               <div className="mt-8 max-w-sm">
                 <ButtonLink
-                  to="/login"
+                  to="/book"
                   variant="primary"
                   size="lg"
                   fullWidth
@@ -40,20 +40,22 @@ export function BookingJourneySection() {
           <StaggerGroup delay={0.08} className="lg:col-span-7">
             <ol className="divide-y divide-border-warm border-y border-border-warm">
               {bookingJourneySteps.map((item, index) => (
-                <StaggerItem key={item.title}>
-                  <li className="flex items-baseline gap-6 py-6 sm:py-7">
-                    <span className="font-display text-3xl font-normal italic leading-none text-rosewood tabular-nums">
-                      0{index + 1}.
-                    </span>
-                    <div className="min-w-0">
-                      <h3 className="font-sans text-base font-semibold tracking-[-0.01em] text-espresso">
-                        {item.title}
-                      </h3>
-                      <p className="mt-1.5 max-w-[54ch] text-sm leading-[1.68] text-taupe">
-                        {item.description}
-                      </p>
-                    </div>
-                  </li>
+                <StaggerItem
+                  key={item.title}
+                  as="li"
+                  className="flex items-baseline gap-6 py-6 sm:py-7"
+                >
+                  <span className="font-display text-3xl font-normal italic leading-none text-rosewood tabular-nums">
+                    0{index + 1}.
+                  </span>
+                  <div className="min-w-0">
+                    <h3 className="font-sans text-base font-semibold leading-[1.3] tracking-[-0.01em] text-espresso">
+                      {item.title}
+                    </h3>
+                    <p className="mt-1.5 max-w-[54ch] text-sm font-normal leading-[1.5] text-taupe">
+                      {item.description}
+                    </p>
+                  </div>
                 </StaggerItem>
               ))}
             </ol>

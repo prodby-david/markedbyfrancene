@@ -1,10 +1,30 @@
 import { getApiErrorMessage, getApiFieldErrors } from '../../../api/errors';
-import { validateFullName, validatePhMobile } from '../../../lib/validation';
-import type { SignInValues, SignUpValues } from '../../../types/api.types';
+import { validateFullName, validatePhMobile } from '../../../shared/lib/validation';
+import type { SignInValues, SignUpValues } from '../../../shared/types/api.types';
 import type { FieldErrors, FormErrorItem } from '../types/auth.types';
 
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const MIN_PASSWORD_LENGTH = 8;
+const MAX_PASSWORD_LENGTH = 72;
+const PASSWORD_HAS_LETTER = /[A-Za-z]/;
+const PASSWORD_HAS_NUMBER = /\d/;
+
+export function validateNewPassword(password: string): string | undefined {
+  if (password.length < MIN_PASSWORD_LENGTH) {
+    return `Use at least ${MIN_PASSWORD_LENGTH} characters.`;
+  }
+  if (password.length > MAX_PASSWORD_LENGTH) {
+    return `Use at most ${MAX_PASSWORD_LENGTH} characters.`;
+  }
+  if (!PASSWORD_HAS_LETTER.test(password) || !PASSWORD_HAS_NUMBER.test(password)) {
+    return 'Include at least one letter and one number.';
+  }
+  return undefined;
+}
+
+export function validateEmailAddress(email: string): string | undefined {
+  return validateEmail(email);
+}
 
 const AUTH_STATUS_MESSAGES: Record<number, string> = {
   401: 'Invalid email or password.',
@@ -88,8 +108,9 @@ export function validateSignUp(
     errors.phone = phoneError;
   }
 
-  if (values.password.length < MIN_PASSWORD_LENGTH) {
-    errors.password = `Use at least ${MIN_PASSWORD_LENGTH} characters.`;
+  const passwordError = validateNewPassword(values.password);
+  if (passwordError) {
+    errors.password = passwordError;
   }
 
   if (!values.password_confirmation) {

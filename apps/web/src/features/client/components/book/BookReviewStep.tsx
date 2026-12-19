@@ -1,15 +1,14 @@
-import { PortalButton } from '../../../../components/ui/PortalButton';
-import { TextareaField } from '../../../../components/ui/TextareaField';
-import { TextField } from '../../../../components/ui/TextField';
+import { Link } from 'react-router';
 import {
   formatDurationMinutes,
   formatPhpFromCentavos,
-} from '../../../../lib/currency';
+} from '../../../../shared/lib/currency';
 import {
   formatManilaShortDay,
   formatManilaStartTime,
-} from '../../../../lib/datetime';
-import { formatLoyaltyCouponDiscount } from '../../../../lib/loyalty';
+} from '../../../../shared/lib/datetime';
+import { PortalButton } from '../../../../shared/ui/PortalButton';
+import { TextareaField } from '../../../../shared/ui/TextareaField';
 import type { BookReviewStepProps } from '../../types/clientFeature.types';
 
 export function BookReviewStep({
@@ -20,11 +19,9 @@ export function BookReviewStep({
   selectedDate,
   selectedSlotUtc,
   estimate,
-  couponCode,
+  estimatedOneWayFareCentavos,
   clientNotes,
-  activeCoupon,
   isSubmitting,
-  onSetCouponCode,
   onSetClientNotes,
   onSubmitBooking,
 }: BookReviewStepProps) {
@@ -37,35 +34,47 @@ export function BookReviewStep({
       aria-label="Review reservation details"
       className="divide-y divide-border-warm overflow-hidden rounded-lg border border-border-warm bg-cream"
     >
-      <div className="space-y-3 p-5">
+      <div className="space-y-3 p-4 sm:p-5">
         <h2 className="font-sans text-sm font-semibold text-espresso">
           Confirm appointment summary
         </h2>
         <dl className="grid grid-cols-1 gap-3 text-xs sm:grid-cols-2">
-          <div>
+          <div className="min-w-0">
             <dt className="text-taupe">Service</dt>
-            <dd className="mt-0.5 font-medium text-espresso">{service.name}</dd>
+            <dd className="mt-0.5 break-words font-medium text-espresso">
+              {service.name}
+            </dd>
           </div>
-          <div>
-            <dt className="text-taupe">Schedule (Asia/Manila)</dt>
-            <dd className="mt-0.5 font-medium text-espresso tabular-nums">
+          <div className="min-w-0">
+            <dt className="text-taupe">Schedule</dt>
+            <dd className="mt-0.5 break-words font-medium text-espresso tabular-nums">
               {formatManilaShortDay(selectedDate)},{' '}
               {formatManilaStartTime(selectedSlotUtc)} (
               {formatDurationMinutes(estimate.totalDurationMinutes)})
             </dd>
           </div>
-          <div className="sm:col-span-2">
+          <div className="min-w-0 sm:col-span-2">
             <dt className="text-taupe">Service address</dt>
-            <dd className="mt-0.5 font-medium text-espresso">
+            <dd className="mt-0.5 break-words font-medium text-espresso">
               {serviceAddress}
             </dd>
           </div>
+          {estimatedOneWayFareCentavos !== null && (
+            <div className="min-w-0 sm:col-span-2">
+              <dt className="text-taupe">Transportation fee estimate</dt>
+              <dd className="mt-0.5 break-words font-medium text-espresso tabular-nums">
+                {formatPhpFromCentavos(estimatedOneWayFareCentavos)} one-way × 2 ={' '}
+                {formatPhpFromCentavos(estimatedOneWayFareCentavos * 2)} round-trip
+                (pending Francene&apos;s confirmation)
+              </dd>
+            </div>
+          )}
           {chosenAddons.length > 0 && (
-            <div className="sm:col-span-2">
+            <div className="min-w-0 sm:col-span-2">
               <dt className="text-taupe">Add-ons</dt>
               <dd className="mt-0.5 space-y-1 font-medium text-espresso tabular-nums">
                 {chosenAddons.map(({ addon, qty }) => (
-                  <p key={addon.id}>
+                  <p key={addon.id} className="break-words">
                     {addon.name} x {qty} (+
                     {formatPhpFromCentavos(addon.price_centavos * qty)})
                   </p>
@@ -76,37 +85,12 @@ export function BookReviewStep({
         </dl>
       </div>
 
-      <div className="space-y-4 p-5">
-        <div>
-          <TextField
-            id="book-coupon-code"
-            label="Repeat-client coupon code (optional)"
-            value={couponCode}
-            disabled={isSubmitting}
-            onChange={(event) => onSetCouponCode(event.target.value)}
-            placeholder="MBF-LOYAL-..."
-            hint="Validated and applied server-side when placing your booking hold."
-          />
-          {activeCoupon && (
-            <div className="mt-2 flex flex-wrap items-center gap-2">
-              <span className="text-xs text-taupe">Your active reward:</span>
-              <PortalButton
-                variant="secondary"
-                size="sm"
-                disabled={isSubmitting}
-                onClick={() => onSetCouponCode(activeCoupon.code)}
-              >
-                <span className="font-mono">{activeCoupon.code}</span>
-                <span>({formatLoyaltyCouponDiscount(activeCoupon)})</span>
-              </PortalButton>
-            </div>
-          )}
-        </div>
-
+      <div className="space-y-4 p-4 sm:p-5">
         <TextareaField
           id="book-client-notes"
           label="Preparation notes or skin sensitivities (optional)"
           rows={3}
+          maxLength={1000}
           value={clientNotes}
           disabled={isSubmitting}
           onChange={(event) => onSetClientNotes(event.target.value)}
@@ -114,10 +98,33 @@ export function BookReviewStep({
         />
       </div>
 
-      <div className="space-y-4 bg-sand/35 p-5">
-        <p className="text-xs leading-relaxed text-taupe">
-          Final totals, discount calculations, and slot locks are verified by the server. After placing this hold, upload your 50% deposit receipt within 2 hours.
-        </p>
+      <div className="space-y-4 bg-sand/35 p-4 sm:p-5">
+        <div className="space-y-1.5 text-xs font-normal leading-[1.45] text-taupe">
+          <p className="tabular-nums">
+            Final totals are verified by the server. Continuing locks this slot for 15 minutes so you can upload your 50% downpayment receipt right away.
+          </p>
+          <p>
+            Proceeding means you agree to our{' '}
+            <Link
+              to="/terms"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="font-medium text-rosewood underline underline-offset-4 transition-colors hover:text-espresso"
+            >
+              Terms &amp; Conditions
+            </Link>{' '}
+            and{' '}
+            <Link
+              to="/privacy"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="font-medium text-rosewood underline underline-offset-4 transition-colors hover:text-espresso"
+            >
+              Privacy Policy
+            </Link>
+            .
+          </p>
+        </div>
 
         <PortalButton
           variant="accent"
@@ -127,7 +134,9 @@ export function BookReviewStep({
             void onSubmitBooking();
           }}
         >
-          {isSubmitting ? 'Placing booking hold...' : 'Place booking hold'}
+          {isSubmitting
+            ? 'Locking slot for checkout…'
+            : 'Proceed to Payment (15-min lock)'}
         </PortalButton>
       </div>
     </section>

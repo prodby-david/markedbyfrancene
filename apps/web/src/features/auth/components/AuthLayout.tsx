@@ -1,5 +1,5 @@
-import { Link } from 'react-router';
-import { Container } from '../../../components/ui/Container';
+import { Link, useLocation } from 'react-router';
+import { Container } from '../../../shared/ui/Container';
 import type { AuthLayoutProps } from '../types/auth.types';
 
 export function AuthLayout({
@@ -12,6 +12,7 @@ export function AuthLayout({
   switchTo,
   children,
 }: AuthLayoutProps) {
+  const location = useLocation();
   return (
     <section className="bg-cream py-14 sm:py-20">
       <Container>
@@ -21,7 +22,7 @@ export function AuthLayout({
               <h1 className="font-display text-5xl font-normal italic leading-none tracking-[-0.02em] text-espresso sm:text-6xl lg:text-7xl">
                 {title}
               </h1>
-              <p className="mt-4 text-sm leading-relaxed text-taupe sm:text-base">
+              <p className="mt-4 text-sm font-normal leading-[1.48] text-taupe sm:text-base">
                 {lead}
               </p>
 
@@ -31,7 +32,8 @@ export function AuthLayout({
                 {switchPrompt}{' '}
                 <Link
                   to={switchTo}
-                  className="font-medium text-rosewood underline underline-offset-4 transition-colors hover:text-espresso"
+                  state={location.state}
+                  className="font-medium text-rosewood underline underline-offset-4 transition-colors hover:text-espresso focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-rosewood"
                 >
                   {switchLabel}
                 </Link>

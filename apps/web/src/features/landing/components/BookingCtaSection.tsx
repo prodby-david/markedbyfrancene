@@ -1,6 +1,7 @@
-import { Reveal } from '../../../components/motion/Reveal';
-import { ButtonLink } from '../../../components/ui/Button';
-import { Container } from '../../../components/ui/Container';
+import { Reveal } from '../../../shared/motion/Reveal';
+import { ButtonLink } from '../../../shared/ui/Button';
+import { Container } from '../../../shared/ui/Container';
+import { PortraitImageFrame } from './PortraitImageFrame';
 
 export function BookingCtaSection() {
   return (
@@ -9,14 +10,11 @@ export function BookingCtaSection() {
         <div className="grid grid-cols-1 items-center gap-12 lg:grid-cols-12 lg:gap-16">
           <div className="lg:col-span-5">
             <Reveal variant="curtain">
-              <div className="group aspect-[4/5] w-full overflow-hidden rounded-md bg-cream/10">
-                <img
-                  src="/images/look-editorial.jpg"
-                  alt="Special occasion beauty look by Marked by Francene"
-                  loading="lazy"
-                  className="h-full w-full object-cover object-top transition-transform duration-700 ease-out group-hover:scale-[1.03]"
-                />
-              </div>
+              <PortraitImageFrame
+                src="/images/1.jpg"
+                alt="Special occasion hair and makeup artistry by Marked by Francene"
+                containerClassName="bg-cream/10"
+              />
             </Reveal>
           </div>
 
@@ -24,14 +22,14 @@ export function BookingCtaSection() {
             <h2 className="font-display text-[clamp(2.5rem,4.8vw,4rem)] font-normal italic leading-[1.04] tracking-[-0.02em] text-cream">
               your special occasion deserves a look you’ll love.
             </h2>
-            <p className="mt-6 max-w-[52ch] text-base leading-[1.7] tracking-[0.01em] text-cream/85">
+            <p className="mt-5 max-w-[52ch] text-base font-normal leading-[1.5] text-cream/90">
               Ready to get glammed up? Let’s plan your hair and makeup look for
               your next special occasion.
             </p>
 
             <div className="mt-9 grid max-w-lg grid-cols-1 gap-3 sm:grid-cols-2">
               <ButtonLink
-                to="/login"
+                to="/book"
                 variant="rosewood"
                 size="lg"
                 fullWidth

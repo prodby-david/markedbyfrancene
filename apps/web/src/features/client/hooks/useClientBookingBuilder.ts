@@ -1,26 +1,39 @@
 import { useQueryClient } from '@tanstack/react-query';
 import { useMemo, useState } from 'react';
-import { useNavigate, useSearchParams } from 'react-router';
-import { isApiErrorStatus } from '../../../api/errors';
-import { catalogQueryKeys } from '../../../api/queryKeys';
-import { useAvailabilityCalendar } from '../../../hooks/useAvailabilityCalendar';
-import { useAvailabilitySlotsQuery } from '../../../hooks/useAvailabilitySlotsQuery';
-import { useServicesQuery } from '../../../hooks/useServicesQuery';
-import { notifyApiError, notifyError } from '../../../lib/toast';
-import type { Service, ServiceAddon } from '../../../types/catalog.types';
-import { clientBookingSteps } from '../data/clientNavigation';
-import type {
-  BookingPriceEstimate,
-  ClientBookingStepKey,
-} from '../types/clientFeature.types';
-import { useClientBookingMutations } from './useClientBookings';
-import { useClientLoyaltyQuery } from './useClientLoyalty';
+import { useSearchParams } from 'react-router';
+import { catalogQueryKeys, clientQueryKeys } from '../../../api/queryKeys';
+import { useAvailabilityCalendar } from '../../../shared/hooks/useAvailabilityCalendar';
+import { useAvailabilitySlotsQuery } from '../../../shared/hooks/useAvailabilitySlotsQuery';
+import { useServicesQuery } from '../../../shared/hooks/useServicesQuery';
+import { parsePesosToCentavos } from '../../../shared/lib/currency';
+import { formatManilaIsoDate, isValidIsoDate } from '../../../shared/lib/datetime';
+import { notifyError } from '../../../shared/lib/toast';
+import type { Service, ServiceAddon } from '../../../shared/types/catalog.types';
+import type { ClientBooking } from '../../../shared/types/client.types';
+import { clientBookingSteps } from '../constants/clientNavigation';
+import type { ClientBookingStepKey } from '../types/clientBookWizard.types';
+import {
+  calculateBookingEstimate,
+  canAdvanceBookingStep,
+} from '../utils/bookingEstimate';
+import {
+  expandSelectedAddonIds,
+  findActiveCheckoutHold,
+  getBookingStepBlockMessage,
+  resolveEffectiveService,
+} from '../utils/clientBookingBuilder';
+import { useClientBookingSubmission } from './useClientBookingSubmission';
+import { useClientBookingsQuery } from './useClientBookingsQuery';
 
 export function useClientBookingBuilder() {
-  const navigate = useNavigate();
   const queryClient = useQueryClient();
   const [searchParams] = useSearchParams();
   const initialServiceSlug = searchParams.get('service');
+  const initialDateParam = searchParams.get('date');
+  const initialSlotParam = searchParams.get('slot');
+  const initialDate = isValidIsoDate(initialDateParam)
+    ? initialDateParam
+    : null;
 
   const {
     data: allServices = [],
@@ -28,8 +41,11 @@ export function useClientBookingBuilder() {
     isError: servicesError,
     refetch: refetchServices,
   } = useServicesQuery();
-  const { data: loyalty } = useClientLoyaltyQuery();
-  const { createBookingMutation } = useClientBookingMutations();
+
+  const { data: bookingsPage } = useClientBookingsQuery({
+    page: 1,
+    per_page: 50,
+  });
 
   const activeServices = useMemo(
     () => allServices.filter((service) => service.is_active),
@@ -44,30 +60,60 @@ export function useClientBookingBuilder() {
     {},
   );
   const [serviceAddress, setServiceAddress] = useState('');
-  const [selectedSlotUtc, setSelectedSlotUtc] = useState<string | null>(null);
-  const [couponCode, setCouponCode] = useState('');
+  const [oneWayFareInput, setOneWayFareInput] = useState('');
+  const [selectedSlotUtc, setSelectedSlotUtc] = useState<string | null>(() =>
+    initialDate && initialSlotParam ? initialSlotParam : null,
+  );
   const [clientNotes, setClientNotes] = useState('');
+  const [checkoutHoldBooking, setCheckoutHoldBooking] =
+    useState<ClientBooking | null>(null);
+  const [dismissedHoldId, setDismissedHoldId] = useState<string | null>(null);
 
-  const calendar = useAvailabilityCalendar();
+  const resumedHoldBooking = useMemo(
+    () => findActiveCheckoutHold(bookingsPage?.data ?? []),
+    [bookingsPage?.data],
+  );
 
-  const effectiveService = useMemo<Service | null>(() => {
-    if (selectedServiceId !== null) {
+  const activeCheckoutBooking = useMemo(() => {
+    if (
+      checkoutHoldBooking &&
+      checkoutHoldBooking.id !== dismissedHoldId &&
+      checkoutHoldBooking.status === 'pending_deposit'
+    ) {
       return (
-        activeServices.find((service) => service.id === selectedServiceId) ??
-        activeServices[0] ??
-        null
+        bookingsPage?.data.find((b) => b.id === checkoutHoldBooking.id) ??
+        checkoutHoldBooking
       );
     }
-    if (initialServiceSlug) {
-      const slugMatch = activeServices.find(
-        (service) => service.slug === initialServiceSlug,
-      );
-      if (slugMatch) {
-        return slugMatch;
-      }
+    if (resumedHoldBooking && resumedHoldBooking.id !== dismissedHoldId) {
+      return resumedHoldBooking;
     }
-    return activeServices[0] ?? null;
-  }, [activeServices, initialServiceSlug, selectedServiceId]);
+    return null;
+  }, [bookingsPage?.data, checkoutHoldBooking, dismissedHoldId, resumedHoldBooking]);
+
+  const effectiveStepIndex = activeCheckoutBooking
+    ? clientBookingSteps.length - 1
+    : stepIndex;
+
+  const estimatedOneWayFareCentavos = useMemo(
+    () => parsePesosToCentavos(oneWayFareInput, { maxCentavos: 5_000_000 }),
+    [oneWayFareInput],
+  );
+  const hasInvalidFareInput =
+    oneWayFareInput.trim().length > 0 && estimatedOneWayFareCentavos === null;
+  const fareInputError = hasInvalidFareInput
+    ? 'Enter a valid one-way fare up to ₱50,000 (or leave blank).'
+    : undefined;
+
+  const effectiveService = useMemo<Service | null>(
+    () =>
+      resolveEffectiveService(
+        activeServices,
+        selectedServiceId,
+        initialServiceSlug,
+      ),
+    [activeServices, initialServiceSlug, selectedServiceId],
+  );
 
   const availableAddons = useMemo<ServiceAddon[]>(
     () =>
@@ -78,15 +124,19 @@ export function useClientBookingBuilder() {
   );
 
   const selectedAddonIds = useMemo(
-    () =>
-      availableAddons
-        .filter((addon) => (addonQuantities[addon.id] ?? 0) > 0)
-        .map((addon) => addon.id),
+    () => expandSelectedAddonIds(availableAddons, addonQuantities),
     [addonQuantities, availableAddons],
   );
 
+  const calendar = useAvailabilityCalendar({
+    serviceId: effectiveService?.id ?? null,
+    addonIds: selectedAddonIds,
+    enabled: !activeCheckoutBooking,
+    initialIsoDate: initialDate,
+  });
+
   const slotsParams =
-    effectiveService && calendar.selectedIsoDate
+    !activeCheckoutBooking && effectiveService && calendar.selectedIsoDate
       ? {
           date: calendar.selectedIsoDate,
           service_id: effectiveService.id,
@@ -101,40 +151,35 @@ export function useClientBookingBuilder() {
     refetch: refetchSlots,
   } = useAvailabilitySlotsQuery(slotsParams);
 
-  const estimate = useMemo<BookingPriceEstimate>(() => {
-    if (!effectiveService) {
-      return {
-        baseCentavos: 0,
-        addonsCentavos: 0,
-        estimatedTotalCentavos: 0,
-        requiredDepositCentavos: 0,
-        totalDurationMinutes: 0,
-      };
-    }
+  const isSelectedSlotStillOpen =
+    Boolean(selectedSlotUtc) &&
+    !slotsLoading &&
+    !slotsError &&
+    slots.some((slot) => slot.start_at_utc === selectedSlotUtc);
 
-    let addonsCentavos = 0;
-    let extraMinutes = 0;
-    for (const addon of availableAddons) {
-      const qty = addonQuantities[addon.id] ?? 0;
-      if (qty > 0) {
-        addonsCentavos += addon.price_centavos * qty;
-        extraMinutes += addon.extra_minutes * qty;
-      }
-    }
+  const effectiveSelectedSlotUtc =
+    calendar.selectedIsoDate && isSelectedSlotStillOpen
+      ? selectedSlotUtc
+      : null;
 
-    const estimatedTotalCentavos =
-      effectiveService.base_price_centavos + addonsCentavos;
+  const estimate = useMemo(
+    () =>
+      calculateBookingEstimate(
+        effectiveService,
+        availableAddons,
+        addonQuantities,
+        estimatedOneWayFareCentavos,
+      ),
+    [
+      addonQuantities,
+      availableAddons,
+      effectiveService,
+      estimatedOneWayFareCentavos,
+    ],
+  );
 
-    return {
-      baseCentavos: effectiveService.base_price_centavos,
-      addonsCentavos,
-      estimatedTotalCentavos,
-      requiredDepositCentavos: effectiveService.deposit_centavos,
-      totalDurationMinutes: effectiveService.duration_minutes + extraMinutes,
-    };
-  }, [addonQuantities, availableAddons, effectiveService]);
-
-  const currentStepKey: ClientBookingStepKey = clientBookingSteps[stepIndex].key;
+  const currentStepKey: ClientBookingStepKey =
+    clientBookingSteps[effectiveStepIndex].key;
 
   const selectService = (service: Service) => {
     setSelectedServiceId(service.id);
@@ -143,113 +188,117 @@ export function useClientBookingBuilder() {
   };
 
   const setAddonQuantity = (addonId: string, quantity: number) => {
-    setSelectedSlotUtc(null);
     setAddonQuantities((prev) => ({
       ...prev,
       [addonId]: Math.max(0, quantity),
     }));
+    setSelectedSlotUtc(null);
   };
 
   const handleSelectDate = (isoDate: string) => {
+    if (isoDate < formatManilaIsoDate(new Date())) {
+      return;
+    }
     calendar.setSelectedIsoDate(isoDate);
     setSelectedSlotUtc(null);
   };
 
-  const canAdvance = useMemo(() => {
-    if (currentStepKey === 'service') {
-      return Boolean(effectiveService);
-    }
-    if (currentStepKey === 'addons') {
-      return serviceAddress.trim().length >= 8;
-    }
-    if (currentStepKey === 'schedule') {
-      return Boolean(calendar.selectedIsoDate && selectedSlotUtc);
-    }
-    return Boolean(effectiveService && calendar.selectedIsoDate && selectedSlotUtc);
-  }, [
-    calendar.selectedIsoDate,
-    currentStepKey,
-    effectiveService,
-    selectedSlotUtc,
-    serviceAddress,
-  ]);
+  const canAdvance = useMemo(
+    () =>
+      canAdvanceBookingStep(currentStepKey, {
+        hasService: Boolean(effectiveService),
+        serviceAddress,
+        hasInvalidFareInput,
+        selectedDate: calendar.selectedIsoDate,
+        selectedSlotUtc: effectiveSelectedSlotUtc,
+      }),
+    [
+      calendar.selectedIsoDate,
+      currentStepKey,
+      effectiveSelectedSlotUtc,
+      effectiveService,
+      hasInvalidFareInput,
+      serviceAddress,
+    ],
+  );
 
   const goNextStep = () => {
+    if (activeCheckoutBooking) {
+      return;
+    }
     if (!canAdvance) {
-      if (currentStepKey === 'addons') {
-        notifyError(
-          'Service address needed',
-          'Enter the complete home, hotel, or event preparation address.',
-        );
-      } else if (currentStepKey === 'schedule') {
-        notifyError(
-          'Select a date and open time',
-          'Pick an available Asia/Manila slot before reviewing.',
-        );
+      const blocked = getBookingStepBlockMessage(currentStepKey, {
+        hasInvalidFareInput,
+      });
+      if (blocked) {
+        notifyError(blocked.title, blocked.description);
       }
       return;
     }
-    setStepIndex((prev) => Math.min(clientBookingSteps.length - 1, prev + 1));
+    setStepIndex((prev) => Math.min(clientBookingSteps.length - 2, prev + 1));
   };
 
   const goPreviousStep = () => {
+    if (activeCheckoutBooking) {
+      return;
+    }
     setStepIndex((prev) => Math.max(0, prev - 1));
   };
 
   const goToStep = (targetIndex: number) => {
+    if (activeCheckoutBooking) {
+      return;
+    }
     if (targetIndex <= stepIndex) {
       setStepIndex(targetIndex);
     }
   };
 
-  const submitBooking = async () => {
-    if (!effectiveService || !selectedSlotUtc) {
-      return;
+  const resetCheckoutToSchedule = () => {
+    if (activeCheckoutBooking) {
+      setDismissedHoldId(activeCheckoutBooking.id);
     }
-    const addons = availableAddons
-      .map((addon) => ({
-        service_addon_id: addon.id,
-        quantity: addonQuantities[addon.id] ?? 0,
-      }))
-      .filter((item) => item.quantity > 0);
-
-    try {
-      const created = await createBookingMutation.mutateAsync({
-        service_id: effectiveService.id,
-        addons,
-        service_address: serviceAddress.trim(),
-        start_at: selectedSlotUtc,
-        client_notes: clientNotes.trim() || null,
-        coupon_code: couponCode.trim().toUpperCase() || null,
-      });
-      void navigate(`/bookings/${created.id}`);
-    } catch (error) {
-      if (isApiErrorStatus(error, 409)) {
-        setSelectedSlotUtc(null);
-        setStepIndex(2);
-        await queryClient.invalidateQueries({
-          queryKey: catalogQueryKeys.availabilityPrefix,
-        });
-        notifyError(
-          'Time slot just taken',
-          'Pick another open time from the refreshed Asia/Manila schedule.',
-        );
-        return;
-      }
-      notifyApiError(
-        'Unable to create booking hold',
-        error,
-        'Please review your selections and try again.',
-      );
-    }
+    setCheckoutHoldBooking(null);
+    setSelectedSlotUtc(null);
+    setStepIndex(2);
+    void queryClient.invalidateQueries({
+      queryKey: clientQueryKeys.bookingsPrefix,
+    });
+    void queryClient.invalidateQueries({
+      queryKey: catalogQueryKeys.availabilityPrefix,
+    });
   };
+
+  const submission = useClientBookingSubmission({
+    effectiveService,
+    availableAddons,
+    addonQuantities,
+    serviceAddress,
+    selectedSlotUtc: effectiveSelectedSlotUtc,
+    clientNotes,
+    estimatedOneWayFareCentavos,
+    onHoldCreated: (booking) => {
+      setDismissedHoldId(null);
+      setCheckoutHoldBooking(booking);
+      setStepIndex(clientBookingSteps.length - 1);
+    },
+    onActiveHoldConflict: () => {
+      setDismissedHoldId(null);
+      setStepIndex(clientBookingSteps.length - 1);
+    },
+    onSlotConflict: () => {
+      setSelectedSlotUtc(null);
+      setStepIndex(2);
+    },
+    onHoldCancelledOrExpired: resetCheckoutToSchedule,
+  });
 
   return {
     activeServices,
     servicesLoading,
     servicesError,
     refetchServices,
-    stepIndex,
+    stepIndex: effectiveStepIndex,
     currentStepKey,
     goNextStep,
     goPreviousStep,
@@ -262,21 +311,28 @@ export function useClientBookingBuilder() {
     setAddonQuantity,
     serviceAddress,
     setServiceAddress,
+    oneWayFareInput,
+    setOneWayFareInput,
+    fareInputError,
+    estimatedOneWayFareCentavos,
     calendar,
     handleSelectDate,
     slots,
     slotsLoading,
     slotsError,
     refetchSlots,
-    selectedSlotUtc,
+    selectedSlotUtc: effectiveSelectedSlotUtc,
     setSelectedSlotUtc,
     estimate,
-    couponCode,
-    setCouponCode,
     clientNotes,
     setClientNotes,
-    activeCoupon: loyalty?.active_coupon ?? null,
-    isSubmitting: createBookingMutation.isPending,
-    submitBooking,
+    activeCheckoutBooking,
+    isCreatingHold: submission.isCreatingHold,
+    isSubmittingDeposit: submission.isSubmittingDeposit,
+    isCancellingHold: submission.isCancellingHold,
+    createHoldForPayment: submission.createHoldForPayment,
+    submitCheckoutDeposit: submission.submitCheckoutDeposit,
+    cancelCheckoutHold: submission.cancelCheckoutHold,
+    resetCheckoutToSchedule,
   };
 }

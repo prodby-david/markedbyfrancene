@@ -1,5 +1,3 @@
-import type { VerifiedReview } from '../../../types/catalog.types';
-
 export interface BookingStepItem {
   title: string;
   description: string;
@@ -25,9 +23,8 @@ export interface FaqItem {
   bullets?: readonly string[];
 }
 
-export interface TestimonialsPreviewSectionProps {
-  reviews: VerifiedReview[];
-  isLoading: boolean;
-  isError: boolean;
-  onRetry: () => void;
+export interface PortraitImageFrameProps {
+  src: string;
+  alt: string;
+  containerClassName?: string;
 }

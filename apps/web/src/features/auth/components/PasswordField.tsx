@@ -1,6 +1,6 @@
 import { Eye, EyeOff } from 'lucide-react';
 import { useState } from 'react';
-import { TextField } from '../../../components/ui/TextField';
+import { TextField } from '../../../shared/ui/TextField';
 import type { PasswordFieldProps } from '../types/auth.types';
 
 export function PasswordField({

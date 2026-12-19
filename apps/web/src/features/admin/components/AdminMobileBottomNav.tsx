@@ -1,32 +1,33 @@
 import { Ellipsis } from 'lucide-react';
 import { NavLink, useLocation } from 'react-router';
-import { cn } from '../../../lib/cn';
+import { cn } from '../../../shared/lib/cn';
+import { adminBottomNavItems } from '../constants/adminNavigation';
+import type { AdminMobileBottomNavProps } from '../types/adminNav.types';
+import { AdminNavIcon } from '../ui/AdminNavIcon';
 import {
-  adminBottomNavItems,
   getAdminNavBadgeCount,
   isAdminMoreRoute,
-} from '../data/adminNavigation';
-import type { AdminMobileBottomNavProps } from '../types/adminFeature.types';
-import { AdminNavIcon } from './AdminNavIcon';
+} from '../utils/adminNavigation';
 
 export function AdminMobileBottomNav({
   pendingVerificationsCount,
-  unclaimedRewardsCount,
   mobileOpen,
   onOpenMore,
 }: AdminMobileBottomNavProps) {
   const { pathname } = useLocation();
   const isMoreActive = mobileOpen || isAdminMoreRoute(pathname);
-  const badgeCounts = { pendingVerificationsCount, unclaimedRewardsCount };
 
   return (
     <nav
-      aria-label="Quick artist navigation"
+      aria-label="Admin navigation"
       className="fixed inset-x-0 bottom-0 z-30 border-t border-border-warm/80 bg-cream pb-[env(safe-area-inset-bottom)] lg:hidden"
     >
-      <ul className="grid grid-cols-5">
+      <ul className="grid grid-cols-4">
         {adminBottomNavItems.map((item) => {
-          const badgeCount = getAdminNavBadgeCount(item.icon, badgeCounts);
+          const badgeCount = getAdminNavBadgeCount(
+            item.icon,
+            pendingVerificationsCount,
+          );
           return (
             <li key={item.to}>
               <NavLink
@@ -34,9 +35,9 @@ export function AdminMobileBottomNav({
                 end={item.end}
                 className={({ isActive }) =>
                   cn(
-                    'relative flex min-h-16 flex-col items-center justify-center gap-1 px-1 py-1.5 text-xs font-medium transition-colors active:translate-y-px focus-visible:outline-2 focus-visible:outline-offset-[-3px] focus-visible:outline-rosewood',
+                    'relative flex min-h-16 flex-col items-center justify-center gap-1 px-1 py-1.5 text-xs font-medium transition-colors active:translate-y-px focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-espresso',
                     isActive
-                      ? 'text-rosewood'
+                      ? 'text-espresso'
                       : 'text-taupe hover:text-espresso',
                   )
                 }
@@ -46,7 +47,7 @@ export function AdminMobileBottomNav({
                     <span
                       className={cn(
                         'relative inline-flex h-7 w-12 items-center justify-center rounded-full transition-colors',
-                        isActive ? 'bg-blush-100/80' : 'bg-transparent',
+                        isActive ? 'bg-sand/90' : 'bg-transparent',
                       )}
                     >
                       <AdminNavIcon icon={item.icon} />
@@ -72,16 +73,16 @@ export function AdminMobileBottomNav({
             type="button"
             onClick={onOpenMore}
             aria-expanded={mobileOpen}
-            aria-label="More artist sections"
+            aria-label="More admin sections"
             className={cn(
-              'flex min-h-16 w-full flex-col items-center justify-center gap-1 px-1 py-1.5 text-xs font-medium transition-colors active:translate-y-px focus-visible:outline-2 focus-visible:outline-offset-[-3px] focus-visible:outline-rosewood cursor-pointer',
-              isMoreActive ? 'text-rosewood' : 'text-taupe hover:text-espresso',
+              'flex min-h-16 w-full flex-col items-center justify-center gap-1 px-1 py-1.5 text-xs font-medium transition-colors active:translate-y-px focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-espresso cursor-pointer',
+              isMoreActive ? 'text-espresso' : 'text-taupe hover:text-espresso',
             )}
           >
             <span
               className={cn(
                 'inline-flex h-7 w-12 items-center justify-center rounded-full transition-colors',
-                isMoreActive ? 'bg-blush-100/80' : 'bg-transparent',
+                isMoreActive ? 'bg-sand/90' : 'bg-transparent',
               )}
             >
               <Ellipsis className="h-[18px] w-[18px]" aria-hidden="true" />

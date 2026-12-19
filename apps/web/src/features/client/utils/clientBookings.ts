@@ -1,10 +1,34 @@
-import type { BookingStatus } from '../../../types/booking.types';
+import type { QueryClient } from '@tanstack/react-query';
+import { clientQueryKeys } from '../../../api/queryKeys';
+import type { BookingStatus } from '../../../shared/types/booking.types';
 import type {
   ClientBooking,
   ClientBookingStatusBucket,
-} from '../../../types/client.types';
+} from '../../../shared/types/client.types';
+import type { BookingDossierModalKey } from '../types/clientFeature.types';
 
 const HOURS_48_MS = 48 * 60 * 60 * 1000;
+
+export function isHoldExpired(
+  holdExpiresAt: string | null,
+  nowMs: number = Date.now(),
+): boolean {
+  if (!holdExpiresAt) {
+    return false;
+  }
+  const expiresMs = new Date(holdExpiresAt).getTime();
+  return !Number.isNaN(expiresMs) && nowMs >= expiresMs;
+}
+
+export function isExpiredPendingHold(
+  booking: Pick<ClientBooking, 'status' | 'hold_expires_at'>,
+  nowMs: number = Date.now(),
+): boolean {
+  return (
+    booking.status === 'pending_deposit' &&
+    isHoldExpired(booking.hold_expires_at, nowMs)
+  );
+}
 
 export function getBookingBucket(
   status: BookingStatus,
@@ -40,54 +64,6 @@ export function getPriorityBooking(
   return null;
 }
 
-export function getClientStatusMeta(status: BookingStatus): {
-  label: string;
-  className: string;
-} {
-  switch (status) {
-    case 'pending_deposit':
-      return {
-        label: 'Deposit required',
-        className: 'border-blush-400/60 bg-blush-100 text-rosewood',
-      };
-    case 'pending_verification':
-      return {
-        label: 'Verifying receipt',
-        className: 'border-champagne bg-cream text-espresso',
-      };
-    case 'confirmed':
-      return {
-        label: 'Confirmed',
-        className: 'border-espresso bg-espresso text-cream',
-      };
-    case 'completed':
-      return {
-        label: 'Completed',
-        className: 'border-border-warm bg-sand text-espresso',
-      };
-    case 'cancelled_by_client':
-      return {
-        label: 'Cancelled',
-        className: 'border-border-warm bg-sand/60 text-taupe',
-      };
-    case 'declined_by_admin':
-      return {
-        label: 'Declined',
-        className: 'border-blush-400/50 bg-blush-100/70 text-rosewood',
-      };
-    case 'expired':
-      return {
-        label: 'Hold expired',
-        className: 'border-border-warm bg-sand/60 text-taupe',
-      };
-    case 'no_show':
-      return {
-        label: 'No-show',
-        className: 'border-border-warm bg-sand/60 text-taupe',
-      };
-  }
-}
-
 export function formatHoldRemaining(
   holdExpiresAt: string | null,
   nowMs: number,
@@ -103,7 +79,7 @@ export function formatHoldRemaining(
   if (remainingMs <= 0) {
     return { label: 'Hold expired', isExpired: true };
   }
-  const totalSeconds = Math.floor(remainingMs / 1000);
+  const totalSeconds = Math.ceil(remainingMs / 1000);
   const hours = Math.floor(totalSeconds / 3600);
   const minutes = Math.floor((totalSeconds % 3600) / 60);
   const seconds = totalSeconds % 60;
@@ -120,9 +96,15 @@ export function canClientModifyBooking(
   nowMs: number = Date.now(),
 ): {
   canCancel: boolean;
-  canReschedule: boolean;
   reason: string | null;
 } {
+  if (isExpiredPendingHold(booking, nowMs)) {
+    return {
+      canCancel: false,
+      reason: 'This booking hold window has expired.',
+    };
+  }
+
   const isActive =
     booking.status === 'pending_deposit' ||
     booking.status === 'pending_verification' ||
@@ -131,8 +113,7 @@ export function canClientModifyBooking(
   if (!isActive) {
     return {
       canCancel: false,
-      canReschedule: false,
-      reason: 'Closed or completed reservations cannot be modified.',
+      reason: 'Closed or completed reservations cannot be cancelled.',
     };
   }
 
@@ -144,32 +125,83 @@ export function canClientModifyBooking(
   ) {
     return {
       canCancel: false,
-      canReschedule: false,
       reason:
-        'Changes close 48 hours before confirmed sessions. Message Francene directly for urgent updates.',
-    };
-  }
-
-  const maxReschedules = booking.max_reschedules ?? 2;
-  if (booking.reschedule_count >= maxReschedules) {
-    return {
-      canCancel: true,
-      canReschedule: false,
-      reason: `Reschedule limit reached (${maxReschedules} used). You may still cancel within cancellation cutoff rules.`,
+        'Cancellations close 48 hours before confirmed sessions. Message Francene directly for urgent updates.',
     };
   }
 
   return {
     canCancel: true,
-    canReschedule: true,
     reason: null,
   };
 }
 
-export function canUploadInspo(status: BookingStatus): boolean {
+export function canUploadInspo(
+  booking: Pick<ClientBooking, 'status' | 'hold_expires_at'>,
+  nowMs: number = Date.now(),
+): boolean {
+  if (isExpiredPendingHold(booking, nowMs)) {
+    return false;
+  }
+
   return (
-    status === 'pending_deposit' ||
-    status === 'pending_verification' ||
-    status === 'confirmed'
+    booking.status === 'pending_deposit' ||
+    booking.status === 'pending_verification' ||
+    booking.status === 'confirmed'
   );
+}
+
+export function isBookingDossierModalEligible(
+  modal: BookingDossierModalKey,
+  booking: ClientBooking,
+  nowMs: number = Date.now(),
+): boolean {
+  switch (modal) {
+    case 'deposit':
+      return (
+        booking.status === 'pending_deposit' &&
+        !isHoldExpired(booking.hold_expires_at, nowMs)
+      );
+    case 'inspo':
+      return canUploadInspo(booking, nowMs) && booking.inspo_media.length < 5;
+    case 'cancel':
+      return canClientModifyBooking(booking, nowMs).canCancel;
+  }
+}
+
+export function parseTabParam(
+  raw: string | null,
+): ClientBookingStatusBucket | null {
+  if (raw === 'action' || raw === 'upcoming' || raw === 'past') {
+    return raw;
+  }
+  return null;
+}
+
+export async function invalidateClientBookingQueries(
+  queryClient: QueryClient,
+  bookingId?: string,
+  extraKeys: ReadonlyArray<readonly unknown[]> = [],
+): Promise<void> {
+  const keys: Array<readonly unknown[]> = [
+    clientQueryKeys.bookingsPrefix,
+    ...extraKeys,
+  ];
+  if (bookingId) {
+    keys.push(clientQueryKeys.bookingDetail(bookingId));
+  }
+  await Promise.all(
+    keys.map((queryKey) => queryClient.invalidateQueries({ queryKey })),
+  );
+}
+
+export function getClientFirstName(fullName?: string | null): string {
+  if (!fullName) {
+    return '';
+  }
+  const trimmed = fullName.trim();
+  if (!trimmed) {
+    return '';
+  }
+  return trimmed.split(/\s+/)[0] ?? '';
 }
