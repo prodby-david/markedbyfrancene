@@ -29,13 +29,13 @@ For quick comparison against the lists below, the current v1 MVP covers:
 | ID | Item | Area | Status | Notes / Acceptance Target |
 | :--- | :--- | :--- | :--- | :--- |
 | `V1-GAP-01` | Deposit payment destination details (GCash / bank account name, number, optional QR) | Web + API Mail | Open | Owner-authored. Follow Section 5 handoff guide in `implementation_plan.md` to add details to Step 5, receipt upload modal, and `BookingNotificationService`. |
-| `V1-GAP-02` | PostgreSQL migration, rollback, and test verification | API / DB | Pending PG run | Local `postgresql-x64-18` is running on `127.0.0.1:5432` (auth required) and Docker daemon is stopped. Run `migrate`, `migrate:rollback --step=3`, `migrate`, and `vendor/bin/phpunit -c phpunit.pgsql.xml` on dedicated `marked_byfrancene_test` DB, or verify via GitHub Actions CI. |
+| `V1-GAP-02` | PostgreSQL migration, rollback, and test verification | API / DB | Done | Verified `migrate`, `migrate:rollback --step=3`, `migrate`, and `vendor/bin/phpunit -c phpunit.pgsql.xml` (54 tests) on local PostgreSQL 18 (`marked_byfrancene_test`) and PostgreSQL 16 in GitHub Actions CI. |
 | `V1-GAP-03` | Static SPA rewrite config & `apps/web/.env.example` | Web / Deploy | Done | Added `apps/web/vercel.json` (rewrites to `/index.html`) and `apps/web/.env.example` (`VITE_API_URL`). |
 | `V1-GAP-04` | Expired-hold `409` recovery on `/book` Step 5 | Web | Done | `assertNotExpiredHold` returns `errors.hold_expired`; `useClientBookingSubmission` resets to Step 3 on both receipt upload and hold cancellation `409`s (covered by Vitest). |
 | `V1-GAP-05` | Filter `/book` auto-resume query & server-side `/bookings` tabs | Web + API | Done | `/book` queries `status: 'action'`; `GET /api/bookings` returns `meta.bucket_counts` and `priority_booking`; `/bookings` filters server-side and `postAuth.ts` warms the matching query key (covered by PHPUnit + Vitest). |
 | `V1-GAP-06` | Non-local admin account provisioning (`admin:create`) | API / Ops | Done | Added `php artisan admin:create` (interactive secret password prompt, `--promote` supported) in `CreateAdminUserCommand.php` (covered by PHPUnit). |
 | `V1-GAP-07` | End-to-end live browser & worker verification | Full Stack | Open | Verify real Sanctum cookies/CORS on shared parent domain subdomains, S3/R2 presigned `PUT` CORS, SMTP delivery, `queue:work`, and `schedule:run`. |
-| `V1-GAP-08` | GitHub Actions CI pipeline | DevOps | Done (pending push) | Added `.github/workflows/ci.yml` running Pint, migrations + rollback check, `phpunit -c phpunit.pgsql.xml` on PostgreSQL 16, ESLint, Vitest, and Vite build. |
+| `V1-GAP-08` | GitHub Actions CI pipeline | DevOps | Done | Added `.github/workflows/ci.yml` running Pint, migrations + rollback check, `phpunit -c phpunit.pgsql.xml` on PostgreSQL 16, ESLint, Vitest, and Vite build (verified passing on `master`). |
 
 ---
 
