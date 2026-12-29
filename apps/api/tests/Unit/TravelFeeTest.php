@@ -9,13 +9,17 @@ use App\Http\Requests\Booking\PresignDepositProofRequest;
 use App\Http\Requests\Booking\PresignInspoMediaRequest;
 use App\Http\Resources\BookingResource;
 use App\Http\Resources\PresignedUploadResource;
+use App\Mail\BookingLifecycleMail;
 use App\Models\Booking;
+use App\Models\User;
 use App\Services\Booking\BookingNotificationService;
 use App\Services\Booking\BookingTransactionGuard;
 use App\Services\DepositVerificationService;
 use App\Services\MediaPresignService;
+use App\Support\DepositPaymentInstructions;
 use Carbon\CarbonImmutable;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Validation\ValidationException;
@@ -205,5 +209,90 @@ class TravelFeeTest extends TestCase
         $adminRules = (new UpdateBookingTravelFeeRequest)->rules();
         $this->assertTrue(Validator::make(['travel_fee_centavos' => 60000], $adminRules)->passes());
         $this->assertTrue(Validator::make(['travel_fee_centavos' => -1], $adminRules)->fails());
+    }
+
+    public function test_deposit_payment_instructions_resolve_safely_and_attach_to_pending_resources_and_emails(): void
+    {
+        Mail::fake();
+
+        config([
+            'booking.deposit_payment' => [
+                'gcash_account_name' => '',
+                'gcash_account_number' => '',
+                'bank_name' => '',
+                'bank_account_name' => '',
+                'bank_account_number' => '',
+                'qr_image_url' => '',
+            ],
+        ]);
+        $this->assertNull(DepositPaymentInstructions::resolve());
+
+        config([
+            'booking.deposit_payment' => [
+                'gcash_account_name' => 'Francene Artist',
+                'gcash_account_number' => '0917 000 0000',
+                'bank_name' => 'BPI',
+                'bank_account_name' => 'Francene Artist',
+                'bank_account_number' => '1234 5678 90',
+                'qr_image_url' => 'javascript:alert(1)',
+            ],
+        ]);
+        $unsafeQrResolved = DepositPaymentInstructions::resolve();
+        $this->assertNotNull($unsafeQrResolved);
+        $this->assertNull($unsafeQrResolved['qr_image_url']);
+        $this->assertCount(2, $unsafeQrResolved['channels']);
+
+        config(['booking.deposit_payment.qr_image_url' => '/images/deposit-qr.png']);
+        $this->assertSame('/images/deposit-qr.png', DepositPaymentInstructions::resolve()['qr_image_url']);
+
+        config(['booking.deposit_payment.qr_image_url' => 'https://cdn.example.test/qr.png']);
+        $resolved = DepositPaymentInstructions::resolve();
+        $this->assertSame('https://cdn.example.test/qr.png', $resolved['qr_image_url']);
+
+        $client = new User(['name' => 'Maria', 'email' => 'maria@example.test']);
+        $start = CarbonImmutable::parse('2026-12-20 01:00:00', 'UTC');
+        $pendingBooking = new Booking([
+            'reference_code' => 'MBF-PAY001',
+            'service_name_snapshot' => 'Soft Glam',
+            'service_address' => 'Makati City',
+            'start_at' => $start,
+            'end_at' => $start->addMinutes(90),
+            'hold_expires_at' => $start->subHour(),
+            'total_centavos' => 240000,
+            'deposit_required_centavos' => 120000,
+            'travel_fee_centavos' => 60000,
+            'status' => BookingStatus::PendingDeposit,
+        ]);
+        $pendingBooking->id = '01950000-0000-7000-8000-000000000301';
+        $pendingBooking->setRelation('user', $client);
+
+        $pendingArray = (new BookingResource($pendingBooking))
+            ->response(Request::create('/api/bookings/pending'))
+            ->getData(true)['data'];
+        $this->assertSame($resolved, $pendingArray['deposit_payment']);
+
+        $confirmedBooking = clone $pendingBooking;
+        $confirmedBooking->status = BookingStatus::Confirmed;
+        $confirmedArray = (new BookingResource($confirmedBooking))
+            ->response(Request::create('/api/bookings/confirmed'))
+            ->getData(true)['data'];
+        $this->assertArrayNotHasKey('deposit_payment', $confirmedArray);
+
+        $notifications = new BookingNotificationService;
+        $notifications->sendBookingCreated($pendingBooking);
+        $notifications->sendDepositReuploadRequested($pendingBooking, 'Blurry photo');
+        $notifications->sendTravelFeeUpdated($pendingBooking, 0, 90000);
+        $notifications->sendTravelFeeUpdated($confirmedBooking, 0, 90000);
+
+        $queued = Mail::queued(BookingLifecycleMail::class)->all();
+        $this->assertCount(4, $queued);
+
+        foreach ([0, 1, 2] as $index) {
+            $this->assertSame('Francene Artist - 0917 000 0000', $queued[$index]->details['Send Deposit (GCash)'] ?? null);
+            $this->assertSame('Francene Artist - 1234 5678 90', $queued[$index]->details['Send Deposit (BPI)'] ?? null);
+        }
+
+        $this->assertArrayNotHasKey('Send Deposit (GCash)', $queued[3]->details);
+        $this->assertArrayNotHasKey('Send Deposit (BPI)', $queued[3]->details);
     }
 }

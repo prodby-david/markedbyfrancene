@@ -3,6 +3,7 @@
 namespace App\Http\Resources;
 
 use App\Enums\BookingStatus;
+use App\Support\DepositPaymentInstructions;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
 
@@ -10,6 +11,8 @@ class BookingResource extends JsonResource
 {
     public function toArray(Request $request): array
     {
+        $statusValue = $this->status instanceof BookingStatus ? $this->status->value : $this->status;
+
         return [
             'id' => $this->id,
             'reference_code' => $this->reference_code,
@@ -27,9 +30,13 @@ class BookingResource extends JsonResource
             'travel_fee_confirmed_at' => $this->travel_fee_confirmed_at?->toISOString(),
             'total_centavos' => $this->total_centavos,
             'deposit_required_centavos' => $this->deposit_required_centavos,
-            'status' => $this->status instanceof BookingStatus ? $this->status->value : $this->status,
+            'status' => $statusValue,
             'hold_expires_at' => $this->hold_expires_at?->toISOString(),
             'cancellation_reason' => $this->cancellation_reason,
+            'deposit_payment' => $this->when(
+                $statusValue === BookingStatus::PendingDeposit->value,
+                static fn (): ?array => DepositPaymentInstructions::resolve(),
+            ),
             'addons' => BookingAddonResource::collection($this->whenLoaded('addons', fn () => $this->addons, [])),
             'deposit_proofs' => DepositProofResource::collection($this->whenLoaded('depositProofs', fn () => $this->depositProofs, [])),
             'inspo_media' => BookingInspoMediaResource::collection($this->whenLoaded('inspoMedia', fn () => $this->inspoMedia, [])),

@@ -7,6 +7,7 @@ use App\Enums\UserRole;
 use App\Mail\BookingLifecycleMail;
 use App\Models\Booking;
 use App\Models\User;
+use App\Support\DepositPaymentInstructions;
 use Carbon\CarbonInterface;
 use Illuminate\Support\Facades\Mail;
 
@@ -30,6 +31,7 @@ class BookingNotificationService
                 'Schedule' => $this->formatManilaWindow($booking),
                 'Location' => $booking->service_address,
                 'Required Deposit (50%)' => $this->formatPhp($booking->deposit_required_centavos),
+                ...DepositPaymentInstructions::toMailDetails(),
                 'Total Estimate' => $this->formatPhp($booking->total_centavos),
                 'Checkout Lock Expires' => $booking->hold_expires_at ? $this->formatManilaTimestamp($booking->hold_expires_at) : '-',
             ],
@@ -116,6 +118,7 @@ class BookingNotificationService
                 'Reference Code' => $booking->reference_code,
                 'Reason' => $reason,
                 'Required Deposit' => $this->formatPhp($booking->deposit_required_centavos),
+                ...DepositPaymentInstructions::toMailDetails(),
                 'Re-Upload Deadline' => $booking->hold_expires_at ? $this->formatManilaTimestamp($booking->hold_expires_at) : '-',
             ],
             actionUrl: $this->bookingDetailUrl($booking),
@@ -257,6 +260,7 @@ class BookingNotificationService
         if ($isPendingDeposit) {
             $details['Previous Deposit (50%)'] = $this->formatPhp($previousDepositCentavos);
             $details['Updated Deposit Due (50%)'] = $this->formatPhp((int) $booking->deposit_required_centavos);
+            $details = array_merge($details, DepositPaymentInstructions::toMailDetails());
             $intro = 'Francene updated your official round-trip travel fee. Please check your updated 50% downpayment amount before uploading your receipt.';
         } else {
             $details['Deposit Required (50%)'] = $this->formatPhp((int) $booking->deposit_required_centavos);
