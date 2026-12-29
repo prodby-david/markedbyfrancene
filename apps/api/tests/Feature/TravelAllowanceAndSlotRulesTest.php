@@ -10,8 +10,11 @@ use App\Models\Service;
 use App\Models\ServiceAddon;
 use App\Models\User;
 use App\Services\PricingService;
+use App\Support\DatabaseErrorClassifier;
 use Carbon\CarbonImmutable;
+use Illuminate\Database\QueryException;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Mail;
 use Tests\TestCase;
 
@@ -258,6 +261,88 @@ class TravelAllowanceAndSlotRulesTest extends TestCase
             ->assertOk()
             ->json('data');
         $this->assertCount(0, $twoQty);
+    }
+
+    public function test_postgresql_session_timezone_is_utc_and_gist_constraint_rejects_direct_overlap(): void
+    {
+        $this->assertSame('pgsql', DB::connection()->getDriverName());
+        $this->assertSame('marked_byfrancene_test', DB::connection()->getDatabaseName());
+        $this->assertSame('UTC', DB::selectOne('SHOW TimeZone')->TimeZone);
+
+        $client = User::factory()->create(['role' => 'client', 'email_verified_at' => now()]);
+        $service = $this->createActiveService(['duration_minutes' => 120]);
+        $firstStart = CarbonImmutable::parse('2026-12-01 09:00:00', 'Asia/Manila')->utc();
+
+        Booking::query()->create([
+            'reference_code' => 'MBF-GIST01',
+            'user_id' => $client->id,
+            'service_id' => $service->id,
+            'service_name_snapshot' => $service->name,
+            'service_address' => '123 Ayala Ave, Makati City',
+            'start_at' => $firstStart,
+            'end_at' => $firstStart->addMinutes(120),
+            'occupied_start_at' => $firstStart,
+            'occupied_end_at' => $firstStart->addMinutes(180),
+            'total_duration_minutes' => 120,
+            'base_price_centavos' => $service->base_price_centavos,
+            'addons_total_centavos' => 0,
+            'travel_fee_centavos' => 0,
+            'total_centavos' => $service->base_price_centavos,
+            'deposit_required_centavos' => PricingService::calculateDepositCentavos($service->base_price_centavos),
+            'status' => BookingStatus::Confirmed,
+        ]);
+
+        $overlappingStart = CarbonImmutable::parse('2026-12-01 11:30:00', 'Asia/Manila')->utc();
+        $caughtExclusionConflict = false;
+
+        try {
+            DB::transaction(function () use ($client, $service, $overlappingStart): void {
+                Booking::query()->create([
+                    'reference_code' => 'MBF-GIST02',
+                    'user_id' => $client->id,
+                    'service_id' => $service->id,
+                    'service_name_snapshot' => $service->name,
+                    'service_address' => '456 Ayala Ave, Makati City',
+                    'start_at' => $overlappingStart,
+                    'end_at' => $overlappingStart->addMinutes(120),
+                    'occupied_start_at' => $overlappingStart,
+                    'occupied_end_at' => $overlappingStart->addMinutes(180),
+                    'total_duration_minutes' => 120,
+                    'base_price_centavos' => $service->base_price_centavos,
+                    'addons_total_centavos' => 0,
+                    'travel_fee_centavos' => 0,
+                    'total_centavos' => $service->base_price_centavos,
+                    'deposit_required_centavos' => PricingService::calculateDepositCentavos($service->base_price_centavos),
+                    'status' => BookingStatus::Confirmed,
+                ]);
+            });
+        } catch (QueryException $exception) {
+            $caughtExclusionConflict = DatabaseErrorClassifier::isExclusionConflict($exception);
+        }
+
+        $this->assertTrue($caughtExclusionConflict, 'Expected PostgreSQL GiST exclusion constraint to reject overlapping active booking with SQLSTATE 23P01.');
+
+        $adjacentStart = CarbonImmutable::parse('2026-12-01 12:00:00', 'Asia/Manila')->utc();
+        $adjacent = Booking::query()->create([
+            'reference_code' => 'MBF-GIST03',
+            'user_id' => $client->id,
+            'service_id' => $service->id,
+            'service_name_snapshot' => $service->name,
+            'service_address' => '789 Ayala Ave, Makati City',
+            'start_at' => $adjacentStart,
+            'end_at' => $adjacentStart->addMinutes(120),
+            'occupied_start_at' => $adjacentStart,
+            'occupied_end_at' => $adjacentStart->addMinutes(180),
+            'total_duration_minutes' => 120,
+            'base_price_centavos' => $service->base_price_centavos,
+            'addons_total_centavos' => 0,
+            'travel_fee_centavos' => 0,
+            'total_centavos' => $service->base_price_centavos,
+            'deposit_required_centavos' => PricingService::calculateDepositCentavos($service->base_price_centavos),
+            'status' => BookingStatus::Confirmed,
+        ]);
+
+        $this->assertSame('MBF-GIST03', $adjacent->reference_code);
     }
 
     /**

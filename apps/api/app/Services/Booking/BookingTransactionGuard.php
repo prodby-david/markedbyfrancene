@@ -34,9 +34,7 @@ class BookingTransactionGuard
 
     public function acquireCalendarWriteLock(): void
     {
-        if (DB::getDriverName() === 'pgsql') {
-            DB::statement('SELECT pg_advisory_xact_lock(?)', [self::CALENDAR_ADVISORY_LOCK_KEY]);
-        }
+        DB::statement('SELECT pg_advisory_xact_lock(?)', [self::CALENDAR_ADVISORY_LOCK_KEY]);
     }
 
     /**

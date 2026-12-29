@@ -65,9 +65,7 @@ class ServiceCatalogService
     {
         try {
             $service = DB::transaction(function () use ($data): Service {
-                if (DB::getDriverName() === 'pgsql') {
-                    DB::statement('SELECT pg_advisory_xact_lock(78241093)');
-                }
+                DB::statement('SELECT pg_advisory_xact_lock(78241093)');
 
                 $data['slug'] = filled($data['slug'] ?? null)
                     ? Str::slug((string) $data['slug'])

@@ -18,13 +18,7 @@ final class DatabaseErrorClassifier
 
     public static function isUniqueViolation(QueryException $exception, ?string $columnHint = null): bool
     {
-        $state = self::sqlState($exception);
-        $message = strtolower($exception->getMessage());
-
-        $isUnique = $state === '23505'
-            || ($state === '23000' && str_contains($message, 'unique'));
-
-        if (! $isUnique) {
+        if (self::sqlState($exception) !== '23505') {
             return false;
         }
 
@@ -32,15 +26,12 @@ final class DatabaseErrorClassifier
             return true;
         }
 
-        return str_contains($message, strtolower($columnHint));
+        return str_contains(strtolower($exception->getMessage()), strtolower($columnHint));
     }
 
     public static function isForeignKeyViolation(QueryException $exception): bool
     {
-        $state = self::sqlState($exception);
-
-        return $state === '23503'
-            || ($state === '23000' && str_contains(strtolower($exception->getMessage()), 'foreign key'));
+        return self::sqlState($exception) === '23503';
     }
 
     private static function sqlState(QueryException $exception): string

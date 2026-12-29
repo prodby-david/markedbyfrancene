@@ -11,7 +11,6 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
-use Illuminate\Support\Facades\DB;
 
 #[Fillable([
     'reference_code',
@@ -113,15 +112,9 @@ class Booking extends Model
         CarbonImmutable $startUtc,
         CarbonImmutable $endUtc,
     ): Builder {
-        if (DB::getDriverName() === 'pgsql') {
-            return $query->whereRaw(
-                "tstzrange(occupied_start_at, occupied_end_at, '[)') && tstzrange(?, ?, '[)')",
-                [$startUtc->utc()->toIso8601String(), $endUtc->utc()->toIso8601String()],
-            );
-        }
-
-        return $query
-            ->where('occupied_start_at', '<', $endUtc->utc())
-            ->where('occupied_end_at', '>', $startUtc->utc());
+        return $query->whereRaw(
+            "tstzrange(occupied_start_at, occupied_end_at, '[)') && tstzrange(?, ?, '[)')",
+            [$startUtc->utc()->toIso8601String(), $endUtc->utc()->toIso8601String()],
+        );
     }
 }

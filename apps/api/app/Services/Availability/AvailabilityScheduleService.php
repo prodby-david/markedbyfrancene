@@ -36,9 +36,7 @@ class AvailabilityScheduleService
     public function replaceWeeklyRules(array $incomingRules): array
     {
         $savedRules = DB::transaction(function () use ($incomingRules): Collection {
-            if (DB::getDriverName() === 'pgsql') {
-                DB::statement('SELECT pg_advisory_xact_lock(?)', [self::RULES_ADVISORY_LOCK_KEY]);
-            }
+            DB::statement('SELECT pg_advisory_xact_lock(?)', [self::RULES_ADVISORY_LOCK_KEY]);
 
             AvailabilityRule::query()->orderBy('id')->lockForUpdate()->get(['id']);
             AvailabilityRule::query()->delete();

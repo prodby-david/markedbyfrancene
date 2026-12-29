@@ -102,13 +102,8 @@ class BookingLifecycleService
                         ->whereNotNull('hold_expires_at')
                         ->where('hold_expires_at', '<=', $nowUtc)
                         ->orderBy('id')
-                        ->limit(100);
-
-                    if (DB::getDriverName() === 'pgsql') {
-                        $query->lock('for update skip locked');
-                    } else {
-                        $query->lockForUpdate();
-                    }
+                        ->limit(100)
+                        ->lock('for update skip locked');
 
                     $staleBookings = $query->get();
 

@@ -49,7 +49,7 @@ class AdminScheduleRequestsTest extends TestCase
         $this->assertFalse(Validator::make($rules->all(), $rules->rules())->fails());
     }
 
-    public function test_database_error_classifier_recognizes_pgsql_and_sqlite_sqlstates(): void
+    public function test_database_error_classifier_recognizes_pgsql_sqlstates(): void
     {
         $exclusion = $this->makeQueryException('23P01', 'SQLSTATE[23P01]: Exclusion violation: bookings_no_overlap_active');
         $deadlock = $this->makeQueryException('40P01', 'SQLSTATE[40P01]: Deadlock detected');

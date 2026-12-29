@@ -63,7 +63,7 @@ jobs:
           php artisan migrate --force
 
       - name: Run PHPUnit against PostgreSQL
-        run: php vendor/bin/phpunit -c phpunit.pgsql.xml
+        run: php vendor/bin/phpunit
 
   web:
     name: Web (ESLint, Vitest & Build)
