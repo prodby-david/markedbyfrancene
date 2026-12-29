@@ -30,11 +30,12 @@ class SendBookingRemindersCommand extends Command
                     ->where('start_at', '>', $nowUtc)
                     ->where('start_at', '<=', $windowEndUtc)
                     ->orderBy('id')
-                    ->limit(100)
-                    ->lockForUpdate();
+                    ->limit(100);
 
                 if (DB::getDriverName() === 'pgsql') {
-                    $query->skipLocked();
+                    $query->lock('for update skip locked');
+                } else {
+                    $query->lockForUpdate();
                 }
 
                 $bookings = $query->get();

@@ -101,7 +101,7 @@ class BookingTravelFeeTest extends TestCase
         ])->assertOk();
         $this->assertCount($countAfterChange, Mail::queued(BookingLifecycleMail::class));
 
-        $confirmedBooking = $this->createBookingFor($client, BookingStatus::Confirmed);
+        $confirmedBooking = $this->createBookingFor($client, BookingStatus::Confirmed, daysAhead: 6);
         $this->patchJson("/api/admin/bookings/{$confirmedBooking->id}/travel-fee", [
             'travel_fee_centavos' => 40000,
         ])->assertOk();
@@ -115,12 +115,13 @@ class BookingTravelFeeTest extends TestCase
             $client,
             BookingStatus::PendingDeposit,
             CarbonImmutable::now('UTC')->subMinute(),
+            daysAhead: 8,
         );
         $this->patchJson("/api/admin/bookings/{$expiredHold->id}/travel-fee", [
             'travel_fee_centavos' => 60000,
         ])->assertConflict()->assertJsonPath('errors.hold_expired.0', 'The deposit hold window for this booking has elapsed.');
 
-        $terminal = $this->createBookingFor($client, BookingStatus::Completed);
+        $terminal = $this->createBookingFor($client, BookingStatus::Completed, daysAhead: 10);
         $this->patchJson("/api/admin/bookings/{$terminal->id}/travel-fee", [
             'travel_fee_centavos' => 60000,
         ])->assertConflict();
@@ -144,9 +145,10 @@ class BookingTravelFeeTest extends TestCase
         User $client,
         BookingStatus $status = BookingStatus::PendingDeposit,
         ?CarbonImmutable $holdExpiresAt = null,
+        int $daysAhead = 4,
     ): Booking {
         $service = $this->createService();
-        $start = CarbonImmutable::now('UTC')->addDays(4);
+        $start = CarbonImmutable::now('UTC')->addDays($daysAhead);
         $end = $start->addMinutes(90);
 
         return Booking::query()->create([
