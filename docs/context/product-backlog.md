@@ -28,7 +28,7 @@ For quick comparison against the lists below, the current v1 MVP covers:
 
 | ID | Item | Area | Status | Notes / Acceptance Target |
 | :--- | :--- | :--- | :--- | :--- |
-| `V1-GAP-01` | Deposit payment destination details (GCash / bank account name, number, optional QR) | Web + API Mail | Open | Owner-authored. Follow Section 5 handoff guide in `implementation_plan.md` to add details to Step 5, receipt upload modal, and `BookingNotificationService`. |
+| `V1-GAP-01` | Deposit payment destination details (GCash / bank account name, number, optional QR) | Web + API Mail | Done (set real values in `.env`) | Env-driven via `config/booking.php` (`BOOKING_GCASH_*`, `BOOKING_BANK_*`, `BOOKING_PAYMENT_QR_URL`) and `DepositPaymentInstructions`; exposed on `pending_deposit` `BookingResource`, `BookingNotificationService` emails, `/book` Step 5, and `DepositProofUploadModal`. |
 | `V1-GAP-02` | PostgreSQL migration, rollback, and test verification | API / DB | Done | Verified `migrate`, `migrate:rollback --step=3`, `migrate`, and `vendor/bin/phpunit` (via consolidated `phpunit.xml`) on local PostgreSQL 18 (`marked_byfrancene_test`) and PostgreSQL 16 in GitHub Actions CI. |
 | `V1-GAP-03` | Static SPA rewrite config & `apps/web/.env.example` | Web / Deploy | Done | Added `apps/web/vercel.json` (rewrites to `/index.html`) and `apps/web/.env.example` (`VITE_API_URL`). |
 | `V1-GAP-04` | Expired-hold `409` recovery on `/book` Step 5 | Web | Done | `assertNotExpiredHold` returns `errors.hold_expired`; `useClientBookingSubmission` resets to Step 3 on both receipt upload and hold cancellation `409`s (covered by Vitest). |

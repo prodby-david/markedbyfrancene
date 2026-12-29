@@ -20,6 +20,7 @@
 - `DB_CONNECTION=pgsql`, `DB_HOST`, `DB_PORT`, `DB_DATABASE`, `DB_USERNAME`, `DB_PASSWORD`, `DB_TIMEZONE=UTC`
 - `BOOKING_PRIVATE_DISK=local` (or `s3` in production)
 - `FILESYSTEM_DISK=local` (or S3/R2 credentials `AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY`, `AWS_DEFAULT_REGION`, `AWS_BUCKET`, `AWS_ENDPOINT` when using `s3`)
+- `BOOKING_GCASH_ACCOUNT_NAME`, `BOOKING_GCASH_ACCOUNT_NUMBER`, `BOOKING_BANK_NAME`, `BOOKING_BANK_ACCOUNT_NAME`, `BOOKING_BANK_ACCOUNT_NUMBER`, `BOOKING_PAYMENT_QR_URL` (optional deposit transfer instructions surfaced on `pending_deposit` bookings and deposit emails)
 
 ### `apps/web/.env`
 
