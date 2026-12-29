@@ -5,6 +5,7 @@ import { PortalModal } from '../../../../shared/ui/PortalModal';
 import { useValidatedFileInput } from '../../hooks/useValidatedFileInput';
 import type { DepositProofUploadModalProps } from '../../types/clientBookings.types';
 import { validateDepositFile } from '../../utils/clientValidation';
+import { DepositPaymentDetailsCard } from './DepositPaymentDetailsCard';
 import { DepositProofFormFields } from './DepositProofFormFields';
 
 const REUPLOAD_GUIDELINES: readonly string[] = [
@@ -14,6 +15,7 @@ const REUPLOAD_GUIDELINES: readonly string[] = [
 
 export function DepositProofUploadModal({
   bookingId,
+  depositPayment,
   isOpen,
   isMutating,
   onClose,
@@ -99,19 +101,22 @@ export function DepositProofUploadModal({
         </div>
       }
     >
-      <DepositProofFormFields
-        formId={formId}
-        referenceFieldId={`deposit-ref-${bookingId}`}
-        paymentReference={paymentReference}
-        selectedFile={selectedFile}
-        fileInputRef={fileInputRef}
-        validationError={validationError}
-        isSubmitting={isMutating}
-        guidelines={REUPLOAD_GUIDELINES}
-        onChangeReference={setPaymentReference}
-        onSelectFile={handleFileSelect}
-        onSubmit={handleSubmit}
-      />
+      <div className="space-y-4">
+        <DepositPaymentDetailsCard payment={depositPayment} compact />
+        <DepositProofFormFields
+          formId={formId}
+          referenceFieldId={`deposit-ref-${bookingId}`}
+          paymentReference={paymentReference}
+          selectedFile={selectedFile}
+          fileInputRef={fileInputRef}
+          validationError={validationError}
+          isSubmitting={isMutating}
+          guidelines={REUPLOAD_GUIDELINES}
+          onChangeReference={setPaymentReference}
+          onSelectFile={handleFileSelect}
+          onSubmit={handleSubmit}
+        />
+      </div>
     </PortalModal>
   );
 }

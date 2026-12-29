@@ -42,6 +42,17 @@ export interface BookingInspoMedia {
   created_at: string;
 }
 
+export interface DepositPaymentChannel {
+  label: string;
+  account_name: string | null;
+  account_number: string;
+}
+
+export interface DepositPaymentInstructions {
+  channels: DepositPaymentChannel[];
+  qr_image_url: string | null;
+}
+
 export interface BookingBase {
   id: string;
   reference_code: string;
@@ -62,6 +73,7 @@ export interface BookingBase {
   status: BookingStatus;
   hold_expires_at: string | null;
   cancellation_reason: string | null;
+  deposit_payment?: DepositPaymentInstructions | null;
   addons: BookingAddonItem[];
   deposit_proofs: BookingDepositProof[];
   inspo_media: BookingInspoMedia[];

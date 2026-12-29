@@ -1,4 +1,4 @@
-import { render, screen } from '@testing-library/react';
+import { cleanup, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { ClientBooking } from '../../../../shared/types/client.types';
@@ -37,6 +37,7 @@ function makeHoldBooking(overrides: Partial<ClientBooking> = {}): ClientBooking 
 
 describe('BookPaymentStep', () => {
   afterEach(() => {
+    cleanup();
     vi.useRealTimers();
     vi.restoreAllMocks();
   });
@@ -118,5 +119,75 @@ describe('BookPaymentStep', () => {
       screen.getByRole('button', { name: /Pick a new time slot/i }),
     );
     expect(onPickDifferentSlot).toHaveBeenCalledTimes(1);
+  });
+
+  it('displays configured GCash, bank, and QR instructions and copies account numbers', async () => {
+    const user = userEvent.setup();
+    const writeText = vi.fn().mockResolvedValue(undefined);
+    Object.defineProperty(navigator, 'clipboard', {
+      value: { writeText },
+      configurable: true,
+    });
+
+    render(
+      <BookPaymentStep
+        booking={makeHoldBooking({
+          deposit_payment: {
+            channels: [
+              {
+                label: 'GCash',
+                account_name: 'Francene Artist',
+                account_number: '0917 000 0000',
+              },
+              {
+                label: 'BPI',
+                account_name: 'Francene Artist',
+                account_number: '1234 5678 90',
+              },
+            ],
+            qr_image_url: 'https://cdn.example.test/deposit-qr.png',
+          },
+        })}
+        isSubmittingDeposit={false}
+        isCancellingHold={false}
+        onSubmitDeposit={vi.fn()}
+        onCancelHold={vi.fn()}
+        onPickDifferentSlot={vi.fn()}
+      />,
+    );
+
+    expect(screen.getByText('GCash')).toBeTruthy();
+    expect(screen.getByText('0917 000 0000')).toBeTruthy();
+    expect(screen.getByText('BPI')).toBeTruthy();
+    expect(screen.getByText('1234 5678 90')).toBeTruthy();
+
+    const qrImg = screen.getByRole('img', {
+      name: /Deposit payment QR code/i,
+    });
+    expect(qrImg.getAttribute('src')).toBe(
+      'https://cdn.example.test/deposit-qr.png',
+    );
+
+    await user.click(
+      screen.getByRole('button', { name: /Copy GCash account number/i }),
+    );
+    expect(writeText).toHaveBeenCalledWith('0917 000 0000');
+  });
+
+  it('shows fallback message when deposit payment instructions are not configured', () => {
+    render(
+      <BookPaymentStep
+        booking={makeHoldBooking({ deposit_payment: null })}
+        isSubmittingDeposit={false}
+        isCancellingHold={false}
+        onSubmitDeposit={vi.fn()}
+        onCancelHold={vi.fn()}
+        onPickDifferentSlot={vi.fn()}
+      />,
+    );
+
+    expect(
+      screen.getByText(/Deposit transfer details are not listed yet/i),
+    ).toBeTruthy();
   });
 });

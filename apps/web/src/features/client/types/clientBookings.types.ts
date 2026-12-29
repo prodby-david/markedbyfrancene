@@ -1,4 +1,5 @@
 import type { PaginationMeta } from '../../../shared/types/api.types';
+import type { DepositPaymentInstructions } from '../../../shared/types/booking.types';
 import type {
   ClientBooking,
   ClientBookingStatusBucket,
@@ -56,6 +57,7 @@ export interface DepositProofPanelProps {
 
 export interface DepositProofUploadModalProps {
   bookingId: string;
+  depositPayment?: DepositPaymentInstructions | null;
   isOpen: boolean;
   isMutating: boolean;
   onClose: () => void;

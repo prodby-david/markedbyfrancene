@@ -121,6 +121,7 @@ export function DepositProofPanel({
       {canUpload && (
         <DepositProofUploadModal
           bookingId={booking.id}
+          depositPayment={booking.deposit_payment}
           isOpen={isModalOpen}
           isMutating={isMutating}
           onClose={onCloseModal}

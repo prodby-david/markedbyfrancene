@@ -12,6 +12,7 @@ import { useHoldCountdown } from '../../hooks/useHoldCountdown';
 import { useValidatedFileInput } from '../../hooks/useValidatedFileInput';
 import type { BookPaymentStepProps } from '../../types/clientBookWizard.types';
 import { validateDepositFile } from '../../utils/clientValidation';
+import { DepositPaymentDetailsCard } from '../bookings/DepositPaymentDetailsCard';
 import { DepositProofFormFields } from '../bookings/DepositProofFormFields';
 
 export function BookPaymentStep({
@@ -130,6 +131,10 @@ export function BookPaymentStep({
             {formatPhpFromCentavos(booking.total_centavos)}
           </p>
         </div>
+      </div>
+
+      <div className="p-4 sm:p-5">
+        <DepositPaymentDetailsCard payment={booking.deposit_payment} />
       </div>
 
       <div className="p-4 sm:p-5">
