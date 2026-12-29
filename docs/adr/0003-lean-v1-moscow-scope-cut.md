@@ -8,7 +8,7 @@
 
 Following an end-to-end codebase audit and re-establishment of the product's target users, user problem, and booking experience, two structural issues blocked fast maintenance and clean operations:
 
-1. **Feature bloat beyond v1 priorities:** Reviews, Portfolio CMS, client self-rescheduling, admin overview aggregation, bulk multi-date schedule actions, public availability preview pages, duplicate monthly schedule endpoints, and ride-hailing fare-proof uploads expanded routes, components, and tests beyond what is essential to launch and operate cleanly.
+1. **Feature bloat beyond v1 priorities:** Reviews, Portfolio CMS, client self-rescheduling, admin overview aggregation, bulk multi-date schedule actions, public availability preview pages, duplicate monthly schedule endpoints, and ride-hailing fare-proof uploads expanded routes, components, and tests beyond what is needed to launch and operate.
 2. **2-hour unpaid slot hoarding vs. immediate checkout payment:** Granting a 2-hour `pending_deposit` hold on creation allowed a single unverified or indecisive client to lock desirable slots without submitting payment. At the same time, allowing multiple simultaneous checkout locks let one user block multiple dates.
 
 ## Re-Established Product Alignment
@@ -23,10 +23,10 @@ Following an end-to-end codebase audit and re-establishment of the product's tar
 ### 1. MoSCoW Scope Cut & Database Pruning
 
 - **Must Have (v1 Core):** Auth/account verification (`auth:sanctum` cookie-only SPA sessions, bearer rejection), active service & add-on catalog, weekly hours + single-date overrides/blackouts (trailing 60-min travel buffer), unified 5-step `/book` checkout, private staging-to-immutable uploads for deposit receipts & client inspo photos, admin bookings ledger + verification drawer (approve, request 24h re-upload with `rejection_reason`, decline, reschedule, confirm travel fee, mark `completed`/`no_show`), client cancellation (48h cutoff on confirmed), queued lifecycle emails, hold expiration, and orphan cleanup.
-- **Should Have (v1 Light — Kept):** Automated 24-hour pre-appointment reminders (`bookings:send-24h-reminders`) and plain-English `/terms` & `/privacy`.
+- **Should Have (v1 Light - Kept):** Automated 24-hour pre-appointment reminders (`bookings:send-24h-reminders`) and plain-English `/terms` & `/privacy`.
 - **Could Have (Deferred to Post-v1 & Pruned in Migration `2026_12_16_000003`):**
   - Verified Reviews & Moderation (`reviews` table and routes removed).
-  - Portfolio Lookbook CMS (`portfolio_items` table and CMS routes removed; landing page retains static curated reference looks linking to `/services`).
+  - Portfolio Lookbook CMS (`portfolio_items` table and CMS routes removed; landing page retains static reference looks linking to `/services`).
   - Client Self-Service Rescheduling (`bookings.reschedule_count` column and `/api/bookings/{booking}/reschedule` removed; Admin Reschedule retained).
   - Admin Overview Dashboard (`GET /api/admin/overview` and `/admin` Overview removed; `/admin` redirects to `/admin/bookings`).
   - Bulk Date-Range Overrides (`POST /api/admin/availability/overrides/bulk` and multi-date/plan-month UI removed; single-date overrides and weekly rules retained).
@@ -39,7 +39,7 @@ Following an end-to-end codebase audit and re-establishment of the product's tar
 - Creating a booking immediately locks the slot inside a PostgreSQL transaction + GiST exclusion constraint with a **15-minute checkout hold** (`booking.checkout_hold_minutes = 15`).
 - A client may hold **at most 1 active unpaid initial checkout hold** (`pending_deposit` without uploaded `deposit_proofs`, `hold_expires_at` unelapsed) at a time; attempting a second booking returns HTTP `409 Conflict` with `errors.active_hold` while `/book` auto-resumes the active hold at Step 5.
 - Returning a booking via admin `request-reupload` grants a generous **24-hour re-upload window** (`booking.reupload_hold_hours = 24`) with required `rejection_reason` and is exempt from the initial-checkout hoarding block because at least one `deposit_proofs` row exists.
-- Lazy stale-hold expiration runs on booking creation and slot queries via `SlotAvailabilityService::expireStaleHoldsForUser()`, dispatching expiry notification mail cleanly after commit.
+- Lazy stale-hold expiration runs on booking creation and slot queries via `SlotAvailabilityService::expireStaleHoldsForUser()`, dispatching expiry notification mail after commit.
 
 ### 3. Private Staging-to-Immutable Upload Lifecycle
 
@@ -55,4 +55,4 @@ Following an end-to-end codebase audit and re-establishment of the product's tar
 
 - Simpler codebase and documentation matching strictly what runs in v1.
 - Immediate checkout conversion without multi-hour unpaid slot locks.
-- Reversible post-v1 roadmap: features deferred under Could Have can be re-introduced cleanly when v1 stabilizes.
+- Reversible post-v1 roadmap: features deferred under Could Have can be re-introduced when v1 stabilizes.

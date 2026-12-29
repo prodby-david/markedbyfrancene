@@ -2,7 +2,7 @@
 
 ## Aesthetic Direction
 
-**Warm Editorial Beauty Artistry** — tailored for home-service bridal, event, and editorial beauty bookings. Visual hierarchy pairs calm, high-contrast typography with soft neutral surfaces, warm rosewood accents, and crisp reference framing so service clarity and the unified 5-step checkout remain the focal point.
+**Warm Editorial Beauty** for home-service bridal, event, and editorial beauty bookings. Visual hierarchy pairs calm, high-contrast typography with soft neutral surfaces, warm rosewood accents, and crisp reference framing so service clarity and the unified 5-step checkout remain the focal point.
 
 ## Tailwind CSS v4 Token Architecture
 
@@ -29,8 +29,8 @@ Design tokens are defined in `apps/web/src/index.css` using Tailwind CSS v4 `@th
 
 ## Typography and Hierarchy
 
-- **Display Headings (`--font-display`):** Hero titles, section headers, and service titles with generous tracking and balanced line heights (`1.15–1.25`).
-- **UI & Body Copy (`--font-sans`):** Form controls, pricing breakdowns, time slots, status badges, and reservation tables (`>= 14px`–`16px` body size for comfortable mobile legibility).
+- **Display Headings (`--font-display`):** Hero titles, section headers, and service titles with generous tracking and balanced line heights (`1.15-1.25`).
+- **UI & Body Copy (`--font-sans`):** Form controls, pricing breakdowns, time slots, status badges, and reservation tables (`>= 14px`-`16px` body size for comfortable mobile legibility).
 - **Tabular Numerals:** Apply `tabular-nums` to all PHP currency amounts, slot times, and hold countdown timers so stacked values align vertically.
 
 ### Type Scale
@@ -61,5 +61,5 @@ Design tokens are defined in `apps/web/src/index.css` using Tailwind CSS v4 `@th
 
 - **Slot Picker Buttons:** Clear visual differentiation across `available`, `selected`, and `disabled` states.
 - **Status Badges (`BookingStatusBadge`):** Pair semantic colors with explicit labels across all 8 statuses (`Pending Deposit`, `Verifying Deposit`, `Confirmed`, `Completed`, `Cancelled`, `Declined`, `Expired`, `No-show`).
-- **Checkout Summary & Stepper:** 5-step indicator locks Steps 1–4 cleanly once the Step 4 15-minute checkout lock is active and guides clients inline on Step 5.
+- **Checkout Summary & Stepper:** 5-step indicator locks Steps 1-4 once the Step 4 15-minute checkout lock is active and guides clients inline on Step 5.
 - **Accessible Forms & Modals:** Visible `<label htmlFor>`, `role="alert"` inline errors with clean `aria-describedby` associations (omitting resolved hints when errors display), `useDialogFocus` initial focus + Tab cycling on modals/drawers, and strict `noValidate` forms for consistent inline error banners.

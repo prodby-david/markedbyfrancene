@@ -1,4 +1,4 @@
-# apps/web — Frontend Guidelines
+# apps/web - Frontend Guidelines
 
 ## Stack
 

@@ -1,4 +1,4 @@
-# apps/api — Backend Guidelines
+# apps/api - Backend Guidelines
 
 ## Stack & Structure
 
@@ -24,7 +24,7 @@
 - **Responses:** Return Eloquent API Resources (`app/Http/Resources/`) for explicit, stable JSON schemas.
 - **Business logic:** Encapsulate domain workflows (availability calculation, pricing, slot locking, deposit verification, media presigning) in focused Services/Actions (`app/Services/` or `app/Actions/`).
 - **Authorization:** Enforce ownership and role checks via Laravel Policies (`app/Policies/`) and middleware rather than scattered conditionals.
-- **Models & Enums:** Follow `app/Models/User.php` conventions—use PHP 8 attributes (`#[Fillable]`, `#[Hidden]`), `casts()`, and PHP BackedEnums (`app/Enums/`) for booking/proof/user statuses.
+- **Models & Enums:** Follow `app/Models/User.php` conventions: use PHP 8 attributes (`#[Fillable]`, `#[Hidden]`), `casts()`, and PHP BackedEnums (`app/Enums/`) for booking/proof/user statuses.
 - **Migrations & Queues:** Keep `up()` and `down()` reversible, dispatch emails via queued jobs/Mailables (`ShouldQueue`), and design scheduled commands (`routes/console.php`) to be idempotent.
 - `[Customize: add naming conventions for Services, Actions, Policies, Jobs, and Mailables]`
 

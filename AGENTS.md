@@ -72,6 +72,6 @@ Makeup Reservation web application organized as a two-app monorepo:
 ## Agent Workflow & Verification Policy
 
 - Before implementing non-trivial changes, outline affected files, API/schema impacts, and test expectations.
-- After code changes, run verification checks for whichever app (`apps/web` or `apps/api`) was modified—or both if an API contract changed—and report the exact commands and observed results.
+- After code changes, run verification checks for whichever app (`apps/web` or `apps/api`) was modified, or both if an API contract changed, and report the exact commands and observed results.
 - Follow the scoped `AGENTS.md` files in `apps/web/` and `apps/api/` for app-specific guardrails, conventions, and verification commands.
 - `[Customize: add PR description expectations, screenshot rules, or reviewer checklist items]`

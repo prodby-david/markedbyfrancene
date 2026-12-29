@@ -5,6 +5,7 @@ Single source of truth for the `marked-byfrancene` Home-Service Makeup Reservati
 ## Context
 
 - [Product Vision and Scope](context/product-vision-and-scope.md)
+- [Product Backlog](context/product-backlog.md)
 - [Actors and Roles](context/actors-and-roles.md)
 - [System Context](context/system-context.md)
 - [Domain Glossary](context/domain-glossary.md)

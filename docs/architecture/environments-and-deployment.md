@@ -28,4 +28,7 @@
 ## Production Seeders & PostgreSQL Constraints
 
 - `DatabaseSeeder` strictly guards sample fixture seeding to `app()->environment(['local', 'testing'])` so accidental `db:seed` runs in staging/production cannot create dummy accounts or catalog data.
+- Provision the artist admin account in staging/production with `php artisan admin:create` (or pass `--promote` to elevate an existing verified/unverified user without resetting their password).
 - Enable `btree_gist` (`CREATE EXTENSION IF NOT EXISTS btree_gist;`) in PostgreSQL so GiST exclusion constraints on `tstzrange(occupied_start_at, occupied_end_at, '[)')` match across local and managed PostgreSQL instances.
+- Static SPA routing on Vercel is configured in `apps/web/vercel.json` (rewriting client-side routes to `/index.html`); configure `apps/web` and `apps/api` on subdomains of the same parent domain for Sanctum SPA cookies.
+- GitHub Actions CI (`.github/workflows/ci.yml`) runs Pint, migrations + rollback check, `phpunit -c phpunit.pgsql.xml` against PostgreSQL 16, ESLint, Vitest, and Vite production build on pushes and PRs to `master`.

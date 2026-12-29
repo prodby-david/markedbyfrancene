@@ -10,7 +10,7 @@ Marked by Francene operates as a 100% home-service makeup business where the Art
 
 Two scheduling gaps remained after migrating to the home-service UUID schema:
 
-1. **Stacked Travel Buffer Trap:** Configuring both `travel_buffer_before_minutes = 45` and `travel_buffer_after_minutes = 45` stacks both buffers between adjacent sessions (`45 + 45 = 90` minutes), or `60 + 60 = 120` minutes if raised to 1 hour. For a 2-hour booking from `09:00` to `11:00` PHT, an exact 1-hour travel allowance requires rejecting `11:00` and `11:30` while allowing `12:00`, and allowing a `17:00`–`19:00` last slot on a `09:00`–`19:00` day.
+1. **Stacked Travel Buffer Trap:** Configuring both `travel_buffer_before_minutes = 45` and `travel_buffer_after_minutes = 45` stacks both buffers between adjacent sessions (`45 + 45 = 90` minutes), or `60 + 60 = 120` minutes if raised to 1 hour. For a 2-hour booking from `09:00` to `11:00` PHT, an exact 1-hour travel allowance requires rejecting `11:00` and `11:30` while allowing `12:00`, and allowing a `17:00`-`19:00` last slot on a `09:00`-`19:00` day.
 2. **Client Dashboard Monthly Visibility:** `GET /api/availability/calendar` requires `service_id` and returns only `{ date, status, open_slots_count }` without working-hour windows, anonymous unavailable blocks, or open slot lists, and the Client Dashboard (`/bookings`) did not display the Artist's current-month schedule.
 
 ## Decision

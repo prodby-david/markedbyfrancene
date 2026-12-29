@@ -4,7 +4,7 @@
 
 - **Base Prefix:** `/api` (plus `/sanctum/csrf-cookie` for CSRF initialization, `/` for app liveness, and HMAC-signed `/storage/private-upload/{path}` & `/storage/private-view/{path}` when running with the `local` private disk).
 - **Authentication:** Cookie-based Laravel Sanctum SPA stateful sessions (`auth:sanctum`). `Authorization: Bearer ...` headers are explicitly ignored/rejected with `401`.
-- **Response Envelope:** Single resources wrap in `{ "data": ... }`; paginated endpoints return `{ "data": [...], "meta": { "current_page", "last_page", "per_page", "total", ... }, "links": { ... } }` (`GET /api/admin/bookings` includes `meta.status_counts`; client `GET /api/bookings` returns standard pagination meta).
+- **Response Envelope:** Single resources wrap in `{ "data": ... }`; paginated endpoints return `{ "data": [...], "meta": { "current_page", "last_page", "per_page", "total", ... }, "links": { ... } }` (`GET /api/admin/bookings` includes `meta.status_counts`; client `GET /api/bookings` includes `meta.bucket_counts` and top-level `priority_booking`).
 - **Validation & Conflict Errors:** `422 Unprocessable Entity` and `409 Conflict` return `{ "message": "...", "errors": { ... } }`. Auth, ownership, and missing-resource errors return explicit `401`, `403`, and `404` JSON payloads on `api/*`.
 
 ## Rate Limiters (`AppServiceProvider`)
@@ -42,23 +42,23 @@
 | :--- | :--- | :--- |
 | `GET` | `/api/services` | Active services ordered by `sort_order`, including active scoped/global add-ons and server-computed 50% `deposit_centavos` preview |
 | `GET` | `/api/services/{service:slug}` | Single active service detail (`404` if inactive/missing) |
-| `GET` | `/api/availability/calendar` | `?month=YYYY-MM&service_id=<uuid>&addon_ids[]=<uuid>` — monthly per-day `{ date, status, open_slots_count }` summary |
-| `GET` | `/api/availability/slots` | `?date=YYYY-MM-DD&service_id=<uuid>&addon_ids[]=<uuid>` — available slots (`start_time`, `start_at_manila`, `start_at_utc`, `end_at_manila`, `end_at_utc`) |
+| `GET` | `/api/availability/calendar` | `?month=YYYY-MM&service_id=<uuid>&addon_ids[]=<uuid>` - monthly per-day `{ date, status, open_slots_count }` summary |
+| `GET` | `/api/availability/slots` | `?date=YYYY-MM-DD&service_id=<uuid>&addon_ids[]=<uuid>` - available slots (`start_time`, `start_at_manila`, `start_at_utc`, `end_at_manila`, `end_at_utc`) |
 
 ## Client Booking & Private Media Endpoints
 
 | Method | Path | Access | Notes |
 | :--- | :--- | :--- | :--- |
-| `GET` | `/api/bookings` | Client (`role:client`) | Paginated (`?status=action|upcoming|past|<BookingStatus>&page=&per_page=`, default 25) |
-| `POST` | `/api/bookings` | Verified Client (`role:client`, `verified`) | Requires offset-bearing `start_at` (`Z`/`+08:00`) & `service_address`; optional `estimated_one_way_fare_centavos` (0–5,000,000); creates `pending_deposit` with **15-minute checkout lock**; returns `409` (`errors.active_hold`) if client already holds an active unpaid initial checkout hold |
-| `GET` | `/api/bookings/{booking}` | Owner Client / Admin | Full `BookingResource` with fresh signed `inspo_media` preview URLs |
-| `POST` | `/api/bookings/{booking}/cancel` | Owner Client | Cancels eligible active booking (`48h` cutoff on `confirmed`, optional `reason`); rejects expired holds (`409`) |
-| `POST` | `/api/bookings/{booking}/deposit-proof/presign` | Owner Client | Rejects non-`pending_deposit` or elapsed holds (`409`); issues staging key `private/staging/deposits/{booking_id}/{uuid}.{ext}` (`jpg/png/webp/pdf`, <= 5 MB) |
-| `POST` | `/api/bookings/{booking}/deposit-proof` | Owner Client | Rejects elapsed holds (`409`); verifies staged object exists, size <= `max_upload_bytes`, `finfo` MIME; promotes to `private/deposits/...`; transitions booking to `pending_verification` and clears `hold_expires_at` |
+| `GET` | `/api/bookings` | Client (`role:client`) | Paginated (`?status=action|upcoming|past|<BookingStatus>&page=&per_page=`, default 25) returning `meta.bucket_counts` (`action`, `upcoming`, `past`) and nullable `priority_booking` |
+| `POST` | `/api/bookings` | Verified Client (`role:client`, `verified`) | Requires offset-bearing `start_at` (`Z`/`+08:00`) & `service_address`; optional `estimated_one_way_fare_centavos` (0-5,000,000); creates `pending_deposit` with **15-minute checkout lock**; returns `409` (`errors.active_hold`) if client already holds an active unpaid initial checkout hold |
+| `GET` | `/api/bookings/{booking}` | Owner Client / Admin | Full `BookingResource` with fresh signed `inspo_media` preview URLs (internal `object_key` omitted from media resources) |
+| `POST` | `/api/bookings/{booking}/cancel` | Owner Client | Cancels eligible active booking (`48h` cutoff on `confirmed`, optional `reason`); rejects expired holds (`409` with `errors.hold_expired`) |
+| `POST` | `/api/bookings/{booking}/deposit-proof/presign` | Owner Client | Rejects non-`pending_deposit` or elapsed holds (`409` with `errors.hold_expired`); issues staging key `private/staging/deposits/{booking_id}/{uuid}.{ext}` (`jpg/png/webp/pdf`, <= 5 MB) |
+| `POST` | `/api/bookings/{booking}/deposit-proof` | Owner Client | Accepts `object_key` (plus optional `payment_reference`, `amount_centavos`); rejects elapsed holds (`409` with `errors.hold_expired`); verifies staged object exists, size <= `max_upload_bytes`, `finfo` MIME; promotes to `private/deposits/...`; transitions booking to `pending_verification` and clears `hold_expires_at` |
 | `GET` | `/api/bookings/{booking}/deposit-proof/url` | Owner Client / Admin | Returns 10-minute signed GET URL (`?proof_id=<uuid>`) |
-| `POST` | `/api/bookings/{booking}/inspo/presign` | Owner Client | Rejects elapsed holds or terminal bookings (`409`); issues staging key `private/staging/inspo/{booking_id}/{uuid}.{ext}` (images only) |
-| `POST` | `/api/bookings/{booking}/inspo` | Owner Client | Verifies staged image, promotes to `private/inspo/...`, persists row (max `5` per booking) |
-| `DELETE` | `/api/bookings/{booking}/inspo/{inspoMedia}` | Owner Client | Scoped route binding (`404` cross-booking); rejects expired holds (`409`); deletes DB row and private object |
+| `POST` | `/api/bookings/{booking}/inspo/presign` | Owner Client | Rejects elapsed holds (`409` with `errors.hold_expired`) or terminal bookings (`409`); issues staging key `private/staging/inspo/{booking_id}/{uuid}.{ext}` (images only) |
+| `POST` | `/api/bookings/{booking}/inspo` | Owner Client | Accepts `object_key` (plus optional `caption`); verifies staged image, promotes to `private/inspo/...`, persists row (max `5` per booking) |
+| `DELETE` | `/api/bookings/{booking}/inspo/{inspoMedia}` | Owner Client | Scoped route binding (`404` cross-booking); rejects expired holds (`409` with `errors.hold_expired`); deletes DB row and private object |
 
 ## Admin Endpoints (`auth:sanctum`, `role:admin`)
 

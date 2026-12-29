@@ -24,7 +24,7 @@ occupied_end_at   = end_at + 60 minutes
 
 ## Single-Day Open-Slot Computation (`GET /api/availability/slots`)
 
-1. **Lazy Hold Expiration:** `SlotAvailabilityService::expireStaleHolds()` expires any elapsed `pending_deposit` holds (`hold_expires_at <= now()`) before slot calculation and dispatches expired notifications cleanly after commit.
+1. **Lazy Hold Expiration:** `SlotAvailabilityService::expireStaleHolds()` expires any elapsed `pending_deposit` holds (`hold_expires_at <= now()`) before slot calculation and dispatches expired notifications after commit.
 2. **Validate Horizon:** Confirm `date` in `Asia/Manila` falls within `[today, today + max_horizon_days]`. Otherwise emit zero slots.
 3. **Determine Working Windows for `date`:**
    - Query `availability_overrides` for `date`.

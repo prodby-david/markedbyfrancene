@@ -4,7 +4,7 @@
 
 | Actor | Auth Requirement | Primary Goal |
 | :--- | :--- | :--- |
-| Guest Visitor | Unauthenticated | Browse curated landing page looks, active services, and PHP pricing. |
+| Guest Visitor | Unauthenticated | Browse featured landing page looks, active services, and PHP pricing. |
 | Registered Client | Authenticated (`role = client`) | Complete the 5-step `/book` checkout, upload 50% deposit receipt + optional inspo photos, track status, and cancel within cutoff rules. |
 | Artist / Admin (Francene) | Authenticated (`role = admin`) | Solo makeup artist and administrator managing catalog, weekly hours, single-date overrides, deposit verification, travel fees, reschedules, and appointment outcomes. |
 | Queue Worker and Scheduler | Internal system process | Expire elapsed checkout/re-upload holds, prune abandoned private media, dispatch queued emails, and send 24-hour reminders. |

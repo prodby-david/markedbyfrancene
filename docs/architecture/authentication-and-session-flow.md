@@ -39,7 +39,7 @@ sequenceDiagram
 
 ## Security Invariants
 
-- All mutating API requests use `withCsrfRetry()` in `apps/web/src/api/client.ts` to ensure `XSRF-TOKEN` is initialized and retry once on HTTP `419`.
+- All mutating API requests use `withCsrfRetry()` in `apps/web/src/api/client.ts` to initialize `XSRF-TOKEN` and retry once on HTTP `419`.
 - Direct binary upload requests to presigned S3/R2 or signed local URLs explicitly disable `withCredentials` and `withXSRFToken` (`storage/private-upload/*` uses HMAC URL signatures rather than CSRF tokens).
-- On HTTP `401` from non-auth-check endpoints, Axios interceptor clears `['auth', 'user']` and `RouteGuards` redirects protected portals cleanly to `/login`.
+- On HTTP `401` from non-auth-check endpoints, Axios interceptor clears `['auth', 'user']` and `RouteGuards` redirects protected portals to `/login`.
 - Login clears any previous portal queries and prefetches the destination role's initial bookings query (`postAuth.ts`).

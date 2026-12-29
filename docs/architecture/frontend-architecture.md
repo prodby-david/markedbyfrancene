@@ -22,7 +22,7 @@ apps/web/src/
 │   │                      # /bookings/:id detail, /profile, DepositProofFormFields, inspo uploader
 │   ├── admin/             # AdminLayout, QuickJump, Bookings ledger & verification drawer, Services CRUD,
 │   │                      # Schedule weekly hours & single-date override editor
-│   ├── landing/           # Public homepage hero, journey, stats, curated reference looks, FAQ/contact
+│   ├── landing/           # Public homepage hero, journey, stats, featured reference looks, FAQ/contact
 │   └── legal/             # Plain-English /terms and /privacy pages
 ├── routes/                # router.tsx, publicRoutes.tsx, clientRoutes.tsx, adminRoutes.tsx,
 │                          # RouteGuards.tsx, postAuth.ts, routeRedirect.ts, RouteSkeletons.tsx
@@ -39,7 +39,7 @@ apps/web/src/
 | :--- | :--- | :--- | :--- |
 | `authQueryKeys.user` | `['auth', 'user']` | `5 minutes` | Login, register, logout, email verification, profile update |
 | `catalogQueryKeys.services` | `['catalog', 'services']` | `5 minutes` | Admin service or add-on mutations |
-| `catalogQueryKeys.availabilityCalendar(params)` | `['availability', 'calendar', params]` | Short (`0–30s`) | Booking create/cancel/expire, deposit submit, admin schedule mutations |
+| `catalogQueryKeys.availabilityCalendar(params)` | `['availability', 'calendar', params]` | Short (`0-30s`) | Booking create/cancel/expire, deposit submit, admin schedule mutations |
 | `catalogQueryKeys.availabilitySlots(params)` | `['availability', 'slots', params]` | `0 ms` (refetched live) | Same availability prefix invalidations (`catalogQueryKeys.availabilityPrefix`) |
 | `clientQueryKeys.bookings(filters)` | `['client', 'bookings', normalizedFilters]` | `30 seconds` | Booking create, cancel, deposit proof upload, inspo upload/delete |
 | `clientQueryKeys.bookingDetail(id)` | `['client', 'booking', id]` | `30 seconds` | Booking detail mutations on that booking |
