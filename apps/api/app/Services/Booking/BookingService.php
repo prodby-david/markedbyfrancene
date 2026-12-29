@@ -30,8 +30,50 @@ class BookingService
         private readonly BookingNotificationService $notifications,
     ) {}
 
-    public function listForClient(User $client, ?string $statusFilter = null, int $perPage = 25): LengthAwarePaginator
+    /**
+     * @return array{
+     *     bookings: LengthAwarePaginator,
+     *     bucket_counts: array{action: int, upcoming: int, past: int},
+     *     priority_booking: Booking|null
+     * }
+     */
+    public function listForClient(User $client, ?string $statusFilter = null, int $perPage = 25): array
     {
+        $rawCounts = $client->bookings()
+            ->selectRaw('status, COUNT(*) as aggregate_count')
+            ->groupBy('status')
+            ->pluck('aggregate_count', 'status')
+            ->all();
+
+        $bucketCounts = [
+            'action' => 0,
+            'upcoming' => 0,
+            'past' => 0,
+        ];
+        foreach ($rawCounts as $statusValue => $count) {
+            $bucket = match ((string) $statusValue) {
+                BookingStatus::PendingDeposit->value,
+                BookingStatus::PendingVerification->value => 'action',
+                BookingStatus::Confirmed->value => 'upcoming',
+                default => 'past',
+            };
+            $bucketCounts[$bucket] += (int) $count;
+        }
+
+        $priorityBooking = $client->bookings()
+            ->with(Booking::DETAIL_RELATIONS)
+            ->whereIn('status', BookingStatus::activeValues())
+            ->orderByRaw(
+                'CASE status WHEN ? THEN 1 WHEN ? THEN 2 WHEN ? THEN 3 ELSE 4 END',
+                [
+                    BookingStatus::PendingDeposit->value,
+                    BookingStatus::PendingVerification->value,
+                    BookingStatus::Confirmed->value,
+                ],
+            )
+            ->orderBy('start_at')
+            ->first();
+
         $query = $client->bookings()
             ->with(Booking::DETAIL_RELATIONS)
             ->latest('start_at');
@@ -53,7 +95,11 @@ class BookingService
             $query->whereIn('status', $statuses);
         }
 
-        return $query->paginate($perPage);
+        return [
+            'bookings' => $query->paginate($perPage),
+            'bucket_counts' => $bucketCounts,
+            'priority_booking' => $priorityBooking,
+        ];
     }
 
     /**
@@ -254,6 +300,8 @@ class BookingService
 
             $this->transactionGuard->assertNotExpiredHold($locked);
 
+            $previousTravelFeeCentavos = (int) $locked->travel_fee_centavos;
+            $previousDepositCentavos = (int) $locked->deposit_required_centavos;
             $totalCentavos = $locked->base_price_centavos + $locked->addons_total_centavos + $travelFeeCentavos;
             $attributes = [
                 'travel_fee_centavos' => $travelFeeCentavos,
@@ -267,7 +315,17 @@ class BookingService
 
             $locked->update($attributes);
 
-            return $locked->refresh();
+            $updated = $locked->refresh();
+
+            if ($previousTravelFeeCentavos !== $travelFeeCentavos) {
+                $this->notifications->sendTravelFeeUpdated(
+                    $updated,
+                    $previousTravelFeeCentavos,
+                    $previousDepositCentavos,
+                );
+            }
+
+            return $updated;
         });
     }
 

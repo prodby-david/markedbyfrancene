@@ -8,9 +8,6 @@ use Illuminate\Support\Facades\DB;
 class SortOrderService
 {
     /**
-     * Swap an item with its adjacent sibling inside a locked transaction,
-     * updating only rows whose sort_order actually changes.
-     *
      * @param  class-string<Model>  $modelClass
      */
     public function move(

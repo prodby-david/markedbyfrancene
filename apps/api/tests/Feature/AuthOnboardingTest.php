@@ -87,7 +87,6 @@ class AuthOnboardingTest extends TestCase
             ['id' => $user->id, 'hash' => sha1($user->getEmailForVerification())],
         );
 
-        // Tampered hash returns 403
         $badHashUrl = URL::temporarySignedRoute(
             'verification.verify',
             now()->addMinutes(30),
@@ -95,11 +94,9 @@ class AuthOnboardingTest extends TestCase
         );
         $this->getJson($badHashUrl)->assertForbidden();
 
-        // Guest visit succeeds and persists verification idempotently
         $this->getJson($signedUrl)->assertSuccessful();
         $this->assertTrue($user->refresh()->hasVerifiedEmail());
 
-        // Repeat visit while authenticated remains idempotent
         $this->actingAs($user);
         $this->getJson($signedUrl)->assertSuccessful();
 
@@ -119,13 +116,11 @@ class AuthOnboardingTest extends TestCase
         ]);
         $originalRemember = $user->remember_token;
 
-        // Unknown email does not leak account existence
         $this->postJson('/api/forgot-password', [
             'email' => 'missing-account@example.test',
         ])->assertSuccessful();
         Notification::assertNothingSent();
 
-        // Known email receives reset link
         $this->postJson('/api/forgot-password', [
             'email' => 'RESETTABLE@example.test',
         ])->assertSuccessful();
@@ -144,7 +139,6 @@ class AuthOnboardingTest extends TestCase
         $this->assertTrue(Hash::check('NewPass123', $fresh->password));
         $this->assertNotSame($originalRemember, $fresh->remember_token);
 
-        // IP-wide rate limit triggers at 20 requests/min even when rotating target email
         for ($i = 3; $i < 20; $i++) {
             $this->postJson('/api/forgot-password', [
                 'email' => "rotate-{$i}@example.test",

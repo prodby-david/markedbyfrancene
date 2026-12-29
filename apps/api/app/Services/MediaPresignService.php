@@ -51,10 +51,6 @@ class MediaPresignService
     }
 
     /**
-     * Verify that a presigned staged private object exists on disk, falls within
-     * allowed byte bounds, and matches an allowed magic-byte MIME type.
-     * Invalid objects are deleted immediately and never persisted.
-     *
      * @param  list<string>  $allowedMimes
      * @return array{mime_type: string, file_size_bytes: int}
      */
@@ -111,10 +107,6 @@ class MediaPresignService
         ];
     }
 
-    /**
-     * Move a verified object out of the temporary staging prefix into an immutable final key
-     * so the original presigned upload URL can never overwrite committed media.
-     */
     public function promoteStagedPrivateObject(string $stagedKey, string $folder, Booking $booking): string
     {
         $disk = Storage::disk($this->privateDisk());

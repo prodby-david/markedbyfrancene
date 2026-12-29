@@ -87,11 +87,8 @@ class AvailabilityWindowCalculatorTest extends TestCase
             $config,
         );
 
-        // Eligible start times for 120m in [09:00, 15:00] with 30m step:
-        // 09:00, 09:30, 10:00, 10:30, 11:00, 11:30, 12:00, 12:30, 13:00 (9 total)
         $this->assertSame(9, $result['eligible_count']);
 
-        // Only 12:00, 12:30, 13:00 avoid [09:00, 12:00)
         $this->assertCount(3, $result['slots']);
         $firstSlot = $result['slots'][0];
         $this->assertInstanceOf(CarbonImmutable::class, $firstSlot['start_at_manila']);

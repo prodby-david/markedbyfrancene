@@ -71,7 +71,7 @@ class BookingTransactionGuard
         ) {
             throw new ConflictException(
                 'The booking hold has expired.',
-                'booking',
+                'hold_expired',
                 'The deposit hold window for this booking has elapsed.',
             );
         }

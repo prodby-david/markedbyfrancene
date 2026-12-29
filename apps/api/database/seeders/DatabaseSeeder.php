@@ -16,9 +16,6 @@ class DatabaseSeeder extends Seeder
 {
     use WithoutModelEvents;
 
-    /**
-     * Seed local development accounts, service catalog, add-ons, and weekly studio hours.
-     */
     public function run(): void
     {
         $now = now();
@@ -52,9 +49,9 @@ class DatabaseSeeder extends Seeder
         $services = [
             [
                 'slug' => 'bridal-atelier-glam',
-                'name' => 'Bridal Atelier Glam',
+                'name' => 'Bridal Makeup',
                 'category' => ServiceCategory::Bridal,
-                'description' => 'Full long-wear home-service bridal makeup with skin prep, individual lashes, and touch-up guidance.',
+                'description' => 'Full home-service bridal makeup with skin prep, individual lashes, and touch-up notes.',
                 'duration_minutes' => 150,
                 'base_price_centavos' => 850000,
                 'is_active' => true,
@@ -62,9 +59,9 @@ class DatabaseSeeder extends Seeder
             ],
             [
                 'slug' => 'debut-radiance-look',
-                'name' => 'Debut Radiance Look',
+                'name' => 'Debut Makeup',
                 'category' => ServiceCategory::Debut,
-                'description' => 'Camera-ready soft glam tailored for 18th birthday portraits and evening reception lighting.',
+                'description' => 'Soft glam for 18th birthday portraits and evening reception lighting.',
                 'duration_minutes' => 120,
                 'base_price_centavos' => 550000,
                 'is_active' => true,
@@ -74,7 +71,7 @@ class DatabaseSeeder extends Seeder
                 'slug' => 'soft-glam-session',
                 'name' => 'Soft Glam Home Session',
                 'category' => ServiceCategory::SoftGlam,
-                'description' => 'Luminous everyday-to-evening makeup for intimate milestones, graduations, and formal events.',
+                'description' => 'Soft everyday-to-evening makeup for graduations, dinners, and formal events.',
                 'duration_minutes' => 90,
                 'base_price_centavos' => 320000,
                 'is_active' => true,
@@ -82,9 +79,9 @@ class DatabaseSeeder extends Seeder
             ],
             [
                 'slug' => 'editorial-campaign-look',
-                'name' => 'Editorial Feature Look',
+                'name' => 'Editorial Shoot Makeup',
                 'category' => ServiceCategory::Editorial,
-                'description' => 'High-definition editorial artistry for studio shoots, creative campaigns, and press appearances.',
+                'description' => 'Camera-ready makeup for studio shoots, campaigns, and press appearances.',
                 'duration_minutes' => 120,
                 'base_price_centavos' => 480000,
                 'is_active' => true,

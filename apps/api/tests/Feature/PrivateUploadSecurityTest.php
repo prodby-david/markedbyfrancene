@@ -66,17 +66,13 @@ class PrivateUploadSecurityTest extends TestCase
 
         $this->actingAs($client);
 
-        // Missing file on disk fails 422
         $missingKey = "private/staging/deposits/{$booking->id}/".Str::uuid7()->toString().'.png';
         $this->postJson("/api/bookings/{$booking->id}/deposit-proof", [
             'object_key' => $missingKey,
-            'mime_type' => 'image/png',
-            'file_size_bytes' => strlen($this->pngBytes),
         ])
             ->assertUnprocessable()
             ->assertJsonValidationErrors(['object_key']);
 
-        // Spoofed MIME file on disk is rejected AND immediately deleted from disk
         $presign = $this->postJson("/api/bookings/{$booking->id}/deposit-proof/presign", [
             'file_name' => 'receipt.png',
             'mime_type' => 'image/png',
@@ -90,22 +86,19 @@ class PrivateUploadSecurityTest extends TestCase
 
         $this->postJson("/api/bookings/{$booking->id}/deposit-proof", [
             'object_key' => $stagedKey,
-            'mime_type' => 'image/png',
-            'file_size_bytes' => 128,
         ])
             ->assertUnprocessable()
             ->assertJsonValidationErrors(['mime_type']);
 
         Storage::disk('local')->assertMissing($stagedKey);
 
-        // Real PNG passes verification, promotes staging key to immutable final prefix, and transitions status
         Storage::disk('local')->put($stagedKey, $this->pngBytes);
         $this->postJson("/api/bookings/{$booking->id}/deposit-proof", [
             'object_key' => $stagedKey,
-            'mime_type' => 'image/png',
-            'file_size_bytes' => strlen($this->pngBytes),
             'payment_reference' => 'GCASH-12345',
-        ])->assertCreated();
+        ])
+            ->assertCreated()
+            ->assertJsonMissingPath('data.object_key');
 
         $booking->refresh();
         $this->assertSame(BookingStatus::PendingVerification, $booking->status);
@@ -115,11 +108,8 @@ class PrivateUploadSecurityTest extends TestCase
         Storage::disk('local')->assertMissing($stagedKey);
         Storage::disk('local')->assertExists($finalKey);
 
-        // Reusing a key belonging to another booking is rejected
         $this->postJson("/api/bookings/{$otherBooking->id}/deposit-proof", [
             'object_key' => $stagedKey,
-            'mime_type' => 'image/png',
-            'file_size_bytes' => strlen($this->pngBytes),
         ])
             ->assertUnprocessable()
             ->assertJsonValidationErrors(['object_key']);
@@ -159,15 +149,12 @@ class PrivateUploadSecurityTest extends TestCase
             $stagedKey = $presign->json('data.object_key');
             $this->assertStringContainsString('/storage/private-upload/', $uploadUrl);
 
-            // Local signed upload succeeds with exact binary body
             $this->call('PUT', $uploadUrl, [], [], [], ['CONTENT_TYPE' => 'image/png'], $this->pngBytes)
                 ->assertOk();
 
-            // Overwrite attempt using same signed upload URL returns 409 Conflict
             $this->call('PUT', $uploadUrl, [], [], [], ['CONTENT_TYPE' => 'image/png'], $this->pngBytes)
                 ->assertConflict();
 
-            // Signed upload exceeding max_bytes returns 413 Payload Too Large
             $oversizePresign = $this->postJson("/api/bookings/{$booking->id}/deposit-proof/presign", [
                 'file_name' => 'small.png',
                 'mime_type' => 'image/png',
@@ -183,7 +170,6 @@ class PrivateUploadSecurityTest extends TestCase
                 str_repeat('a', 200),
             )->assertStatus(413);
 
-            // Path traversal on signed upload/view route returns 403
             $traversalUploadUrl = URL::temporarySignedRoute('private-media.local.upload', now()->addMinutes(5), [
                 'path' => 'private/staging/../escape.png',
             ]);
@@ -195,13 +181,10 @@ class PrivateUploadSecurityTest extends TestCase
             ]);
             $this->get($stagingViewUrl)->assertForbidden();
 
-            // Commit deposit proof (promotes staging -> immutable final) and verify signed GET serves nosniff/no-store
             $this->postJson("/api/bookings/{$booking->id}/deposit-proof", [
                 'object_key' => $stagedKey,
-                'mime_type' => 'image/png',
-                'file_size_bytes' => strlen($this->pngBytes),
                 'payment_reference' => 'BPI-9876',
-            ])->assertCreated();
+            ])->assertCreated()->assertJsonMissingPath('data.object_key');
 
             $viewResponse = $this->getJson("/api/bookings/{$booking->id}/deposit-proof/url")->assertOk();
             $signedViewUrl = $viewResponse->json('data.url');
@@ -212,7 +195,6 @@ class PrivateUploadSecurityTest extends TestCase
             $download->assertHeader('X-Content-Type-Options', 'nosniff');
             $this->assertStringContainsString('no-store', (string) $download->headers->get('Cache-Control'));
 
-            // A stale presigned upload targeting a non-staging key cannot touch committed files
             $directFinalUploadUrl = URL::temporarySignedRoute('private-media.local.upload', now()->addMinutes(5), [
                 'path' => "private/deposits/{$booking->id}/".basename($stagedKey),
             ]);
@@ -270,22 +252,18 @@ class PrivateUploadSecurityTest extends TestCase
 
         $stored = $this->postJson("/api/bookings/{$bookingA->id}/inspo", [
             'object_key' => $stagedInspoKey,
-            'mime_type' => 'image/png',
-            'file_size_bytes' => strlen($this->pngBytes),
             'caption' => 'Dewy blush look',
-        ])->assertCreated();
+        ])->assertCreated()->assertJsonMissingPath('data.object_key');
 
         $inspoId = $stored->json('data.id');
         $finalInspoKey = "private/inspo/{$bookingA->id}/".basename($stagedInspoKey);
         Storage::disk('local')->assertMissing($stagedInspoKey);
         Storage::disk('local')->assertExists($finalInspoKey);
 
-        // Cross-booking delete is blocked by scoped route binding (404)
         $this->deleteJson("/api/bookings/{$bookingB->id}/inspo/{$inspoId}")
             ->assertNotFound();
         Storage::disk('local')->assertExists($finalInspoKey);
 
-        // Orphan pruning keeps committed/fresh objects and deletes stale orphans (>24h) across staging & final prefixes
         $staleOrphan = "private/inspo/{$bookingA->id}/".Str::uuid7()->toString().'.png';
         Storage::disk('local')->put($staleOrphan, $this->pngBytes);
         touch(Storage::disk('local')->path($staleOrphan), now()->subHours(30)->timestamp);
@@ -304,7 +282,6 @@ class PrivateUploadSecurityTest extends TestCase
         Storage::disk('local')->assertMissing($staleOrphan);
         Storage::disk('local')->assertMissing($staleStagingOrphan);
 
-        // Owner delete on matching booking succeeds 204 and deletes committed disk file
         $this->deleteJson("/api/bookings/{$bookingA->id}/inspo/{$inspoId}")
             ->assertNoContent();
         Storage::disk('local')->assertMissing($finalInspoKey);

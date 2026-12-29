@@ -2,6 +2,7 @@
 
 namespace App\Services\Booking;
 
+use App\Enums\BookingStatus;
 use App\Enums\UserRole;
 use App\Mail\BookingLifecycleMail;
 use App\Models\Booking;
@@ -20,7 +21,7 @@ class BookingNotificationService
 
         Mail::to($booking->user->email)->queue(new BookingLifecycleMail(
             recipientName: $booking->user->name,
-            subjectLine: "Complete Your Deposit — {$booking->reference_code}",
+            subjectLine: "Complete Your Deposit: {$booking->reference_code}",
             headline: 'Your slot is temporarily held for checkout',
             intro: 'Please upload your 50% downpayment receipt within 15 minutes to submit your booking for verification.',
             details: [
@@ -30,7 +31,7 @@ class BookingNotificationService
                 'Location' => $booking->service_address,
                 'Required Deposit (50%)' => $this->formatPhp($booking->deposit_required_centavos),
                 'Total Estimate' => $this->formatPhp($booking->total_centavos),
-                'Checkout Lock Expires' => $booking->hold_expires_at ? $this->formatManilaTimestamp($booking->hold_expires_at) : '—',
+                'Checkout Lock Expires' => $booking->hold_expires_at ? $this->formatManilaTimestamp($booking->hold_expires_at) : '-',
             ],
             actionUrl: $this->bookingDetailUrl($booking),
             actionLabel: 'Complete deposit upload',
@@ -44,7 +45,7 @@ class BookingNotificationService
         if ($booking->user !== null) {
             Mail::to($booking->user->email)->queue(new BookingLifecycleMail(
                 recipientName: $booking->user->name,
-                subjectLine: "Deposit Receipt Received — {$booking->reference_code}",
+                subjectLine: "Deposit Receipt Received: {$booking->reference_code}",
                 headline: 'We received your deposit receipt',
                 intro: 'Your slot remains held while Francene verifies your payment receipt.',
                 details: [
@@ -59,7 +60,7 @@ class BookingNotificationService
         }
 
         $this->notifyAdmins(
-            subjectLine: "New Deposit Proof Pending Verification — {$booking->reference_code}",
+            subjectLine: "New Deposit Proof Pending Verification: {$booking->reference_code}",
             headline: 'Deposit receipt ready for review',
             intro: 'A client uploaded a deposit receipt and is waiting for verification.',
             details: [
@@ -83,7 +84,7 @@ class BookingNotificationService
 
         Mail::to($booking->user->email)->queue(new BookingLifecycleMail(
             recipientName: $booking->user->name,
-            subjectLine: "Booking Confirmed — {$booking->reference_code}",
+            subjectLine: "Booking Confirmed: {$booking->reference_code}",
             headline: 'Your appointment is confirmed',
             intro: 'Your deposit has been verified and your makeup appointment is officially confirmed.',
             details: [
@@ -95,7 +96,7 @@ class BookingNotificationService
                 'Total Amount' => $this->formatPhp($booking->total_centavos),
             ],
             actionUrl: $this->bookingDetailUrl($booking),
-            actionLabel: 'View appointment dossier',
+            actionLabel: 'View booking details',
         ));
     }
 
@@ -108,14 +109,14 @@ class BookingNotificationService
 
         Mail::to($booking->user->email)->queue(new BookingLifecycleMail(
             recipientName: $booking->user->name,
-            subjectLine: "Action Needed: Re-upload Deposit Receipt — {$booking->reference_code}",
+            subjectLine: "Action Needed: Re-upload Deposit Receipt: {$booking->reference_code}",
             headline: 'Please re-upload your deposit receipt',
             intro: 'We could not verify your previous deposit screenshot. You have 24 hours to upload a clearer receipt and keep your slot.',
             details: [
                 'Reference Code' => $booking->reference_code,
                 'Reason' => $reason,
                 'Required Deposit' => $this->formatPhp($booking->deposit_required_centavos),
-                'Re-Upload Deadline' => $booking->hold_expires_at ? $this->formatManilaTimestamp($booking->hold_expires_at) : '—',
+                'Re-Upload Deadline' => $booking->hold_expires_at ? $this->formatManilaTimestamp($booking->hold_expires_at) : '-',
             ],
             actionUrl: $this->bookingDetailUrl($booking),
             actionLabel: 'Upload new receipt',
@@ -131,7 +132,7 @@ class BookingNotificationService
 
         Mail::to($booking->user->email)->queue(new BookingLifecycleMail(
             recipientName: $booking->user->name,
-            subjectLine: "Booking Declined — {$booking->reference_code}",
+            subjectLine: "Booking Declined: {$booking->reference_code}",
             headline: 'Booking request declined',
             intro: 'Unfortunately, this booking request was declined and the slot has been released.',
             details: [
@@ -151,7 +152,7 @@ class BookingNotificationService
         if ($booking->user !== null) {
             Mail::to($booking->user->email)->queue(new BookingLifecycleMail(
                 recipientName: $booking->user->name,
-                subjectLine: "Booking Cancelled — {$booking->reference_code}",
+                subjectLine: "Booking Cancelled: {$booking->reference_code}",
                 headline: 'Your booking was cancelled',
                 intro: 'Your reservation has been cancelled as requested and the slot has been released.',
                 details: array_filter([
@@ -167,7 +168,7 @@ class BookingNotificationService
 
         if ($wasConfirmed) {
             $this->notifyAdmins(
-                subjectLine: "Confirmed Booking Cancelled by Client — {$booking->reference_code}",
+                subjectLine: "Confirmed Booking Cancelled by Client: {$booking->reference_code}",
                 headline: 'Confirmed booking cancelled by client',
                 intro: 'A previously confirmed appointment was cancelled by the client.',
                 details: [
@@ -195,7 +196,7 @@ class BookingNotificationService
 
         Mail::to($booking->user->email)->queue(new BookingLifecycleMail(
             recipientName: $booking->user->name,
-            subjectLine: "Booking Rescheduled — {$booking->reference_code}",
+            subjectLine: "Booking Rescheduled: {$booking->reference_code}",
             headline: 'Your appointment was rescheduled by the artist',
             intro: 'Your appointment schedule has been updated. Please review your new Philippine Standard Time slot below.',
             details: [
@@ -218,7 +219,7 @@ class BookingNotificationService
 
         Mail::to($booking->user->email)->queue(new BookingLifecycleMail(
             recipientName: $booking->user->name,
-            subjectLine: "Booking Hold Expired — {$booking->reference_code}",
+            subjectLine: "Booking Hold Expired: {$booking->reference_code}",
             headline: 'Your unpaid booking hold expired',
             intro: 'Because no deposit receipt was submitted before the deadline ended, your slot has been released.',
             details: [
@@ -231,6 +232,49 @@ class BookingNotificationService
         ));
     }
 
+    public function sendTravelFeeUpdated(
+        Booking $booking,
+        int $previousTravelFeeCentavos,
+        int $previousDepositCentavos,
+    ): void {
+        $booking->loadMissing('user');
+        if ($booking->user === null) {
+            return;
+        }
+
+        $isPendingDeposit = $booking->status === BookingStatus::PendingDeposit;
+        $remainingBalanceCentavos = max(0, (int) $booking->total_centavos - (int) $booking->deposit_required_centavos);
+
+        $details = [
+            'Reference Code' => $booking->reference_code,
+            'Service' => $booking->service_name_snapshot,
+            'Schedule' => $this->formatManilaWindow($booking),
+            'Previous Travel Fee' => $this->formatPhp($previousTravelFeeCentavos),
+            'Confirmed Round-Trip Travel Fee' => $this->formatPhp((int) $booking->travel_fee_centavos),
+            'Updated Total' => $this->formatPhp((int) $booking->total_centavos),
+        ];
+
+        if ($isPendingDeposit) {
+            $details['Previous Deposit (50%)'] = $this->formatPhp($previousDepositCentavos);
+            $details['Updated Deposit Due (50%)'] = $this->formatPhp((int) $booking->deposit_required_centavos);
+            $intro = 'Francene updated your official round-trip travel fee. Please check your updated 50% downpayment amount before uploading your receipt.';
+        } else {
+            $details['Deposit Required (50%)'] = $this->formatPhp((int) $booking->deposit_required_centavos);
+            $details['Remaining Balance Due'] = $this->formatPhp($remainingBalanceCentavos);
+            $intro = 'Francene confirmed your official round-trip travel fee. Your updated total and remaining balance due on session day are shown below.';
+        }
+
+        Mail::to($booking->user->email)->queue(new BookingLifecycleMail(
+            recipientName: $booking->user->name,
+            subjectLine: "Travel Fee Updated: {$booking->reference_code}",
+            headline: 'Your transportation fee was updated',
+            intro: $intro,
+            details: $details,
+            actionUrl: $this->bookingDetailUrl($booking),
+            actionLabel: 'View updated booking',
+        ));
+    }
+
     public function sendReminder24h(Booking $booking): void
     {
         $booking->loadMissing('user');
@@ -238,9 +282,11 @@ class BookingNotificationService
             return;
         }
 
+        $remainingBalanceCentavos = max(0, (int) $booking->total_centavos - (int) $booking->deposit_required_centavos);
+
         Mail::to($booking->user->email)->queue(new BookingLifecycleMail(
             recipientName: $booking->user->name,
-            subjectLine: "Appointment Reminder (Tomorrow) — {$booking->reference_code}",
+            subjectLine: "Appointment Reminder (Tomorrow): {$booking->reference_code}",
             headline: 'Your makeup session is coming up',
             intro: 'This is a friendly reminder for your upcoming confirmed home-service appointment.',
             details: [
@@ -248,10 +294,12 @@ class BookingNotificationService
                 'Service' => $booking->service_name_snapshot,
                 'Schedule' => $this->formatManilaWindow($booking),
                 'Service Address' => $booking->service_address,
-                'Total Amount' => $this->formatPhp($booking->total_centavos),
+                'Total Amount' => $this->formatPhp((int) $booking->total_centavos),
+                'Deposit Required (50%)' => $this->formatPhp((int) $booking->deposit_required_centavos),
+                'Remaining Balance Due' => $this->formatPhp($remainingBalanceCentavos),
             ],
             actionUrl: $this->bookingDetailUrl($booking),
-            actionLabel: 'View appointment dossier',
+            actionLabel: 'View booking details',
         ));
     }
 
@@ -297,7 +345,7 @@ class BookingNotificationService
         $endLocal = $end->copy()->setTimezone($tz);
 
         return sprintf(
-            '%s, %s – %s PHT',
+            '%s, %s - %s PHT',
             $startLocal->format('M j, Y'),
             $startLocal->format('g:i A'),
             $endLocal->format('g:i A'),

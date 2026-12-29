@@ -5,8 +5,6 @@ namespace App\Http\Requests\Concerns;
 trait NormalizesTimeFields
 {
     /**
-     * Normalize top-level HH:MM:SS time fields to HH:MM before validation.
-     *
      * @param  list<string>  $fields
      */
     protected function normalizeTimeFields(array $fields): void
@@ -27,8 +25,6 @@ trait NormalizesTimeFields
     }
 
     /**
-     * Normalize HH:MM:SS time fields inside a list of array items before validation.
-     *
      * @param  list<string>  $fields
      */
     protected function normalizeNestedTimeFields(string $arrayKey, array $fields): void

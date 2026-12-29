@@ -18,7 +18,6 @@ class BookingInspoMediaResource extends JsonResource
         return [
             'id' => $this->id,
             'booking_id' => $this->booking_id,
-            'object_key' => $this->object_key,
             'preview_url' => $includePreview
                 ? app(MediaPresignService::class)->temporaryViewUrlOrNull($this->object_key)
                 : null,

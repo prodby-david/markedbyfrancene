@@ -23,8 +23,6 @@ class ServiceAddon extends Model
     use HasFactory, HasUuids;
 
     /**
-     * The model's default values for attributes.
-     *
      * @var array<string, mixed>
      */
     protected $attributes = [
@@ -34,8 +32,6 @@ class ServiceAddon extends Model
     ];
 
     /**
-     * Get the attributes that should be cast.
-     *
      * @return array<string, string>
      */
     protected function casts(): array

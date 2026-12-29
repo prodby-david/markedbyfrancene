@@ -13,7 +13,6 @@ class DepositProofResource extends JsonResource
         return [
             'id' => $this->id,
             'booking_id' => $this->booking_id,
-            'object_key' => $this->object_key,
             'preview_url' => null,
             'mime_type' => $this->mime_type,
             'file_size_bytes' => $this->file_size_bytes,

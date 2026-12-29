@@ -8,6 +8,7 @@ use App\Exceptions\ConflictException;
 use App\Models\Booking;
 use App\Models\User;
 use Carbon\CarbonImmutable;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 
 class BookingLifecycleService
@@ -114,17 +115,7 @@ class BookingLifecycleService
                         return 0;
                     }
 
-                    Booking::query()
-                        ->whereIn('id', $staleBookings->pluck('id')->all())
-                        ->update([
-                            'status' => BookingStatus::Expired->value,
-                            'hold_expires_at' => null,
-                            'updated_at' => $nowUtc,
-                        ]);
-
-                    foreach ($staleBookings as $booking) {
-                        $this->notifications->sendHoldExpired($booking);
-                    }
+                    $this->markExpiredAndNotify($staleBookings, $nowUtc);
 
                     return $staleBookings->count();
                 })
@@ -138,6 +129,30 @@ class BookingLifecycleService
         }
 
         return $totalExpired;
+    }
+
+    /**
+     * @param  Collection<int, Booking>  $staleBookings
+     */
+    public function markExpiredAndNotify(Collection $staleBookings, CarbonImmutable $nowUtc): void
+    {
+        if ($staleBookings->isEmpty()) {
+            return;
+        }
+
+        Booking::query()
+            ->whereIn('id', $staleBookings->pluck('id')->all())
+            ->update([
+                'status' => BookingStatus::Expired->value,
+                'hold_expires_at' => null,
+                'updated_at' => $nowUtc,
+            ]);
+
+        foreach ($staleBookings as $staleBooking) {
+            $staleBooking->status = BookingStatus::Expired;
+            $staleBooking->hold_expires_at = null;
+            $this->notifications->sendHoldExpired($staleBooking);
+        }
     }
 
     private function transitionConfirmedOutcome(Booking $booking, BookingStatus $targetStatus): Booking

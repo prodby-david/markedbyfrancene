@@ -25,13 +25,20 @@ class BookingController extends Controller
 
     public function index(IndexBookingsRequest $request): AnonymousResourceCollection
     {
-        return BookingResource::collection(
-            $this->bookingService->listForClient(
-                $request->user(),
-                $request->validated('status'),
-                $request->resolvedPerPage(),
-            )
+        $result = $this->bookingService->listForClient(
+            $request->user(),
+            $request->validated('status'),
+            $request->resolvedPerPage(),
         );
+
+        return BookingResource::collection($result['bookings'])->additional([
+            'meta' => [
+                'bucket_counts' => $result['bucket_counts'],
+            ],
+            'priority_booking' => $result['priority_booking'] !== null
+                ? (new BookingResource($result['priority_booking']))->resolve($request)
+                : null,
+        ]);
     }
 
     public function store(StoreBookingRequest $request): JsonResponse

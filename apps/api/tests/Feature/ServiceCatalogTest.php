@@ -24,7 +24,6 @@ class ServiceCatalogTest extends TestCase
 
         $this->actingAs($admin);
 
-        // Create service and verify server computes 50% deposit_centavos preview (ignores deposit_centavos input)
         $createdService = $this->postJson('/api/admin/services', [
             'name' => 'Signature Bridal',
             'category' => ServiceCategory::Bridal->value,
@@ -42,7 +41,6 @@ class ServiceCatalogTest extends TestCase
         $deletableService = Service::factory()->create();
         $this->deleteJson("/api/admin/services/{$deletableService->id}")->assertNoContent();
 
-        // Global add-on + clean delete
         $deletableAddon = $this->postJson('/api/admin/addons', [
             'service_id' => null,
             'name' => 'Temporary Hair Accessories',
@@ -55,7 +53,6 @@ class ServiceCatalogTest extends TestCase
 
         $this->deleteJson("/api/admin/addons/{$deletableAddon}")->assertNoContent();
 
-        // Referenced service and referenced addon fail delete with 409 Conflict
         $referencedAddon = ServiceAddon::factory()->create(['service_id' => $serviceId]);
         $booking = Booking::factory()->create([
             'user_id' => $client->id,

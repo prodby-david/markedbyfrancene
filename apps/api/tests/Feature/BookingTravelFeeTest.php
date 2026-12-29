@@ -4,12 +4,14 @@ namespace Tests\Feature;
 
 use App\Enums\BookingStatus;
 use App\Enums\ServiceCategory;
+use App\Mail\BookingLifecycleMail;
 use App\Models\AvailabilityRule;
 use App\Models\Booking;
 use App\Models\Service;
 use App\Models\User;
 use Carbon\CarbonImmutable;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Mail;
 use Tests\TestCase;
 
 class BookingTravelFeeTest extends TestCase
@@ -61,6 +63,7 @@ class BookingTravelFeeTest extends TestCase
 
     public function test_admin_confirms_official_round_trip_travel_fee_and_rejects_expired_hold_or_terminal(): void
     {
+        Mail::fake();
         $client = User::factory()->create(['role' => 'client', 'email_verified_at' => now()]);
         $admin = User::factory()->create(['role' => 'admin', 'email_verified_at' => now()]);
         $booking = $this->createBookingFor($client);
@@ -87,6 +90,27 @@ class BookingTravelFeeTest extends TestCase
 
         $this->assertNotNull($confirmed->json('data.travel_fee_confirmed_at'));
 
+        Mail::assertQueued(BookingLifecycleMail::class, function (BookingLifecycleMail $mail): bool {
+            return str_contains($mail->subjectLine, 'Travel Fee Updated')
+                && ($mail->details['Updated Deposit Due (50%)'] ?? null) === 'PHP 1,200.00';
+        });
+
+        $countAfterChange = count(Mail::queued(BookingLifecycleMail::class));
+        $this->patchJson("/api/admin/bookings/{$booking->id}/travel-fee", [
+            'travel_fee_centavos' => 60000,
+        ])->assertOk();
+        $this->assertCount($countAfterChange, Mail::queued(BookingLifecycleMail::class));
+
+        $confirmedBooking = $this->createBookingFor($client, BookingStatus::Confirmed);
+        $this->patchJson("/api/admin/bookings/{$confirmedBooking->id}/travel-fee", [
+            'travel_fee_centavos' => 40000,
+        ])->assertOk();
+
+        Mail::assertQueued(BookingLifecycleMail::class, function (BookingLifecycleMail $mail): bool {
+            return str_contains($mail->subjectLine, 'Travel Fee Updated')
+                && ($mail->details['Remaining Balance Due'] ?? null) === 'PHP 1,300.00';
+        });
+
         $expiredHold = $this->createBookingFor(
             $client,
             BookingStatus::PendingDeposit,
@@ -94,7 +118,7 @@ class BookingTravelFeeTest extends TestCase
         );
         $this->patchJson("/api/admin/bookings/{$expiredHold->id}/travel-fee", [
             'travel_fee_centavos' => 60000,
-        ])->assertConflict();
+        ])->assertConflict()->assertJsonPath('errors.hold_expired.0', 'The deposit hold window for this booking has elapsed.');
 
         $terminal = $this->createBookingFor($client, BookingStatus::Completed);
         $this->patchJson("/api/admin/bookings/{$terminal->id}/travel-fee", [

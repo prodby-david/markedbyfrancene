@@ -249,13 +249,11 @@ class TravelAllowanceAndSlotRulesTest extends TestCase
             'end_time' => '11:00',
         ]);
 
-        // 60 + 45 = 105 min fits in 09:00-11:00 (1 slot: 09:00)
         $oneQty = $this->getJson("/api/availability/slots?date=2026-12-01&service_id={$service->id}&addon_ids[]={$addon->id}")
             ->assertOk()
             ->json('data');
         $this->assertCount(1, $oneQty);
 
-        // 60 + 45 + 45 = 150 min does not fit in 09:00-11:00 (0 slots)
         $twoQty = $this->getJson("/api/availability/slots?date=2026-12-01&service_id={$service->id}&addon_ids[]={$addon->id}&addon_ids[]={$addon->id}")
             ->assertOk()
             ->json('data');

@@ -59,7 +59,6 @@ class BookingLifecycleAndScheduleTest extends TestCase
             ]);
         }
 
-        // Unverified users cannot book
         $this->actingAs($unverified);
         $this->postJson('/api/bookings', [
             'service_id' => $service->id,
@@ -69,7 +68,6 @@ class BookingLifecycleAndScheduleTest extends TestCase
 
         $this->actingAs($client);
 
-        // Offset-less timestamp, unaligned minutes, and microsecond precision rejected with 422
         foreach ([
             '2026-12-05T09:00:00',
             '2026-12-05T01:15:00Z',
@@ -84,7 +82,6 @@ class BookingLifecycleAndScheduleTest extends TestCase
                 ->assertJsonValidationErrors(['start_at']);
         }
 
-        // Client spoofed totals/deposit ignored; 15-min checkout hold created
         $created = $this->postJson('/api/bookings', [
             'service_id' => $service->id,
             'service_address' => '123 Rockwell Center, Makati City',
@@ -108,7 +105,6 @@ class BookingLifecycleAndScheduleTest extends TestCase
             1,
         );
 
-        // Second booking attempt by same client while unpaid initial checkout hold is active returns 409 active_hold
         $this->postJson('/api/bookings', [
             'service_id' => $service->id,
             'service_address' => '456 Rockwell Center, Makati City',
@@ -117,7 +113,6 @@ class BookingLifecycleAndScheduleTest extends TestCase
             ->assertStatus(409)
             ->assertJsonPath('errors.active_hold.0', 'Client already holds an active unpaid checkout slot.');
 
-        // Once hold expires (16 mins later), creating a new booking lazily expires the stale hold & succeeds
         CarbonImmutable::setTestNow(CarbonImmutable::now('Asia/Manila')->addMinutes(16));
 
         $secondCreated = $this->postJson('/api/bookings', [
@@ -128,7 +123,6 @@ class BookingLifecycleAndScheduleTest extends TestCase
         $secondCreated->assertCreated();
         $this->assertSame(BookingStatus::Expired, $booking->refresh()->status);
 
-        // Bookings in a 24h admin re-upload hold (having a prior rejected DepositProof) do NOT trigger active_hold
         DepositProof::query()->create([
             'booking_id' => $secondCreated->json('data.id'),
             'object_key' => 'private/deposits/'.$secondCreated->json('data.id').'/'.Str::uuid7().'.png',
@@ -174,7 +168,6 @@ class BookingLifecycleAndScheduleTest extends TestCase
             'is_active' => true,
         ]);
 
-        // Test admin reschedule WITHOUT Carbon::setTestNow() (#2 regression)
         $start = $targetDay->setTime(9, 0)->utc();
         $booking = Booking::factory()->create([
             'user_id' => $client->id,
@@ -201,7 +194,6 @@ class BookingLifecycleAndScheduleTest extends TestCase
             'start_time' => '11:00',
         ])->assertOk();
 
-        // Request re-upload grants a 24h hold
         $this->postJson("/api/admin/bookings/{$booking->id}/deposit/request-reupload", [
             'rejection_reason' => 'Reference number is cropped.',
         ])->assertOk();
@@ -214,7 +206,6 @@ class BookingLifecycleAndScheduleTest extends TestCase
             1,
         );
 
-        // Expired pending_deposit hold rejects deposit presign, admin reschedule, and admin decline with 409
         $expiredBooking = Booking::factory()->create([
             'user_id' => $client->id,
             'service_id' => $service->id,
@@ -240,9 +231,8 @@ class BookingLifecycleAndScheduleTest extends TestCase
             'file_name' => 'receipt.png',
             'mime_type' => 'image/png',
             'file_size_bytes' => 1024,
-        ])->assertConflict();
+        ])->assertConflict()->assertJsonPath('errors.hold_expired.0', 'The deposit hold window for this booking has elapsed.');
 
-        // Lazy expiry on /api/bookings transitions expired overlapping booking & queues expired email (#24)
         $otherClient = User::factory()->create(['role' => UserRole::Client]);
         $overlapDay = $expiredBooking->start_at->setTimezone('Asia/Manila');
         AvailabilityRule::factory()->create([
@@ -263,7 +253,6 @@ class BookingLifecycleAndScheduleTest extends TestCase
             return str_contains($mail->subjectLine, 'Expired');
         });
 
-        // BookingLifecycleMail renders greeting by recipientName (#15) and survives serialize/unserialize
         $confirmedSoon = Booking::factory()->create([
             'user_id' => $client->id,
             'service_id' => $service->id,
@@ -289,9 +278,69 @@ class BookingLifecycleAndScheduleTest extends TestCase
         $this->artisan('bookings:send-24h-reminders')->assertSuccessful();
         $this->assertNotNull($confirmedSoon->refresh()->reminder_24h_sent_at);
 
+        Mail::assertQueued(BookingLifecycleMail::class, function (BookingLifecycleMail $mail) use ($confirmedSoon): bool {
+            $expectedBalance = 'PHP '.number_format(($confirmedSoon->total_centavos - $confirmedSoon->deposit_required_centavos) / 100, 2);
+
+            return str_contains($mail->subjectLine, 'Appointment Reminder')
+                && ($mail->details['Remaining Balance Due'] ?? null) === $expectedBalance;
+        });
+
         $countBefore = count(Mail::queued(BookingLifecycleMail::class));
         $this->artisan('bookings:send-24h-reminders')->assertSuccessful();
         $this->assertCount($countBefore, Mail::queued(BookingLifecycleMail::class));
+    }
+
+    public function test_client_bookings_index_returns_server_bucket_counts_and_priority_booking(): void
+    {
+        $client = User::factory()->create(['role' => UserRole::Client]);
+        $service = Service::factory()->create();
+
+        $actionBooking = Booking::factory()->create([
+            'user_id' => $client->id,
+            'service_id' => $service->id,
+            'start_at' => CarbonImmutable::now('UTC')->addDays(10),
+            'end_at' => CarbonImmutable::now('UTC')->addDays(10)->addMinutes(90),
+            'occupied_start_at' => CarbonImmutable::now('UTC')->addDays(10),
+            'occupied_end_at' => CarbonImmutable::now('UTC')->addDays(10)->addMinutes(150),
+            'status' => BookingStatus::PendingDeposit,
+        ]);
+        $upcomingBooking = Booking::factory()->create([
+            'user_id' => $client->id,
+            'service_id' => $service->id,
+            'start_at' => CarbonImmutable::now('UTC')->addDays(12),
+            'end_at' => CarbonImmutable::now('UTC')->addDays(12)->addMinutes(90),
+            'occupied_start_at' => CarbonImmutable::now('UTC')->addDays(12),
+            'occupied_end_at' => CarbonImmutable::now('UTC')->addDays(12)->addMinutes(150),
+            'status' => BookingStatus::Confirmed,
+            'hold_expires_at' => null,
+        ]);
+        $pastBooking = Booking::factory()->create([
+            'user_id' => $client->id,
+            'service_id' => $service->id,
+            'start_at' => CarbonImmutable::now('UTC')->subDays(3),
+            'end_at' => CarbonImmutable::now('UTC')->subDays(3)->addMinutes(90),
+            'occupied_start_at' => CarbonImmutable::now('UTC')->subDays(3),
+            'occupied_end_at' => CarbonImmutable::now('UTC')->subDays(3)->addMinutes(150),
+            'status' => BookingStatus::Completed,
+            'hold_expires_at' => null,
+        ]);
+
+        $this->actingAs($client);
+
+        $this->getJson('/api/bookings?status=past&per_page=10')
+            ->assertOk()
+            ->assertJsonCount(1, 'data')
+            ->assertJsonPath('data.0.id', $pastBooking->id)
+            ->assertJsonPath('meta.bucket_counts.action', 1)
+            ->assertJsonPath('meta.bucket_counts.upcoming', 1)
+            ->assertJsonPath('meta.bucket_counts.past', 1)
+            ->assertJsonPath('priority_booking.id', $actionBooking->id);
+
+        $this->getJson('/api/bookings?status=upcoming&per_page=10')
+            ->assertOk()
+            ->assertJsonCount(1, 'data')
+            ->assertJsonPath('data.0.id', $upcomingBooking->id)
+            ->assertJsonPath('priority_booking.id', $actionBooking->id);
     }
 
     public function test_admin_bookings_literal_search_detail_override_conflicts_and_migration_rollback(): void
@@ -337,10 +386,8 @@ class BookingLifecycleAndScheduleTest extends TestCase
 
         $this->actingAs($admin);
 
-        // Removed admin overview route returns 404
         $this->getJson('/api/admin/overview')->assertNotFound();
 
-        // Literal '%' search matches '50% Promo Client' only (#14 ESCAPE '!')
         $this->getJson('/api/admin/bookings?search='.urlencode('50%'))
             ->assertOk()
             ->assertJsonCount(1, 'data')
@@ -361,7 +408,6 @@ class BookingLifecycleAndScheduleTest extends TestCase
             ->assertOk()
             ->assertJsonPath('data.conflicts.0.id', $booking1->id);
 
-        // Reversible scope-cut migration down() restores legacy tables/columns and up() re-prunes cleanly
         $migration = require database_path('migrations/2026_12_16_000003_prune_post_v1_scope_tables_and_columns.php');
         $migration->down();
         $this->assertTrue(Schema::hasTable('reviews'));

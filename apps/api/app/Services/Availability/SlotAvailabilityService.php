@@ -8,16 +8,15 @@ use App\Models\AvailabilityOverride;
 use App\Models\AvailabilityRule;
 use App\Models\Booking;
 use App\Models\Service;
-use App\Services\Booking\BookingNotificationService;
+use App\Services\Booking\BookingLifecycleService;
 use Carbon\CarbonImmutable;
-use Illuminate\Support\Collection;
 use Illuminate\Validation\ValidationException;
 
 class SlotAvailabilityService
 {
     public function __construct(
         private readonly AvailabilityWindowCalculator $calculator,
-        private readonly BookingNotificationService $notifications,
+        private readonly BookingLifecycleService $bookingLifecycleService,
     ) {}
 
     /**
@@ -91,7 +90,7 @@ class SlotAvailabilityService
 
         if ($startUtc->second !== 0 || $startUtc->microsecond !== 0) {
             throw ValidationException::withMessages([
-                'start_at' => ['Selected time must align cleanly to the minute without seconds.'],
+                'start_at' => ['Selected time must be on the minute without seconds.'],
             ]);
         }
 
@@ -189,7 +188,7 @@ class SlotAvailabilityService
             ->lockForUpdate()
             ->get();
 
-        $this->markExpiredAndNotify($staleBookings, $now);
+        $this->bookingLifecycleService->markExpiredAndNotify($staleBookings, $now);
     }
 
     private function expireOverlappingStaleHolds(
@@ -209,31 +208,7 @@ class SlotAvailabilityService
             ->lockForUpdate()
             ->get();
 
-        $this->markExpiredAndNotify($staleBookings, $nowUtc);
-    }
-
-    /**
-     * @param  Collection<int, Booking>  $staleBookings
-     */
-    private function markExpiredAndNotify(Collection $staleBookings, CarbonImmutable $nowUtc): void
-    {
-        if ($staleBookings->isEmpty()) {
-            return;
-        }
-
-        Booking::query()
-            ->whereIn('id', $staleBookings->pluck('id')->all())
-            ->update([
-                'status' => BookingStatus::Expired->value,
-                'hold_expires_at' => null,
-                'updated_at' => $nowUtc,
-            ]);
-
-        foreach ($staleBookings as $staleBooking) {
-            $staleBooking->status = BookingStatus::Expired;
-            $staleBooking->hold_expires_at = null;
-            $this->notifications->sendHoldExpired($staleBooking);
-        }
+        $this->bookingLifecycleService->markExpiredAndNotify($staleBookings, $nowUtc);
     }
 
     /**
