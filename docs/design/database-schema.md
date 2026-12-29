@@ -1,6 +1,6 @@
 # Database Schema (`apps/api`)
 
-PostgreSQL 16 (relational source of truth; SQLite `:memory:` supported in PHPUnit test suites). All instant timestamps persist in UTC (`timestamptz`) and format in `Asia/Manila` at calculation and UI boundaries. Monetary columns use integer Philippine centavos (`_centavos`).
+PostgreSQL 16+ (relational source of truth across local dev, automated PHPUnit tests via `marked_byfrancene_test`, and production). All instant timestamps persist in UTC (`timestamptz`) and format in `Asia/Manila` at calculation and UI boundaries. Monetary columns use integer Philippine centavos (`_centavos`).
 
 ## Tables
 

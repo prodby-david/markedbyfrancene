@@ -4,7 +4,7 @@
 
 - **Framework & Runtime:** Laravel 13 (`^13.0`), PHP `^8.3`, Laravel Sanctum 4 (`^4.0`).
 - **Bootstrap & Routing:** Configuration lives in `bootstrap/app.php` (trusted proxy headers excluding `X-Forwarded-Host`, stateful API middleware, `role` alias, CSRF exception strictly for `storage/private-upload/*`, and JSON exception rendering on `api/*`), `routes/api.php` (`/api/*` JSON endpoints), `routes/web.php` (liveness `/` + HMAC-signed `local` private upload/view routes), and `routes/console.php` (scheduler).
-- **Database & Queue:** PostgreSQL (`pgsql` PDO driver in dev/prod; `:memory:` SQLite supported in default PHPUnit suites). Queues and sessions use database or Redis drivers as configured by environment.
+- **Database & Queue:** PostgreSQL (`pgsql` PDO driver across dev, automated tests via `marked_byfrancene_test`, and production). Queues and sessions use database or Redis drivers as configured by environment.
 
 ## Application Structure
 

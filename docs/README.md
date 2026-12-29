@@ -62,3 +62,4 @@ Single source of truth for the `marked-byfrancene` Home-Service Makeup Reservati
 - [ADR 0001: Home-Service Only Model, Post-Session Travel Buffer, and Schedule Summary](adr/0001-home-service-only-and-travel-buffer.md)
 - [ADR 0002: Server-Authoritative Pricing, Verified Presigned Uploads, and Scope Pruning](adr/0002-server-authoritative-deposit-and-upload-verification.md)
 - [ADR 0003: Lean v1 Scope Cut (MoSCoW) and Unified 15-Minute Checkout Flow](adr/0003-lean-v1-moscow-scope-cut.md)
+- [ADR 0004: PostgreSQL-Only Runtime and Test Suite](adr/0004-postgresql-only-runtime-and-test-suite.md)

@@ -3,7 +3,7 @@
 ## Stack & Structure
 
 - Laravel 13 (`^13.0`), PHP `^8.3`, Laravel Sanctum (`^4.0`), PHPUnit 12 (`phpunit/phpunit`), Laravel Pint (`laravel/pint`).
-- Database: PostgreSQL (`pgsql` via pgAdmin 4 locally and Neon/Supabase in production; `:memory:` SQLite in starter `phpunit.xml`).
+- Database: PostgreSQL (`pgsql` via pgAdmin 4 locally, `marked_byfrancene_test` in `phpunit.xml`, and Neon/Supabase in production).
 - Routing and middleware are configured in `bootstrap/app.php` (Laravel 13 does not use `app/Http/Kernel.php`).
 - Define API endpoints in `routes/api.php` (served under `/api`). Keep `routes/web.php` minimal and do not build SPA views in `resources/views/`.
 
@@ -40,8 +40,8 @@
 
 Run inside `apps/api` after editing backend files:
 
-- `composer test` (clears config cache and runs PHPUnit feature/unit tests in `tests/`)
+- `composer test` (clears config cache and runs PHPUnit feature/unit tests in `tests/` against PostgreSQL `marked_byfrancene_test`)
 - `php vendor/bin/pint --test` (or `php vendor/bin/pint` to apply formatting fixes)
-- `[Customize: add PostgreSQL test DB command or PHPStan/Larastan static analysis once configured]`
+- `[Customize: add PHPStan/Larastan static analysis once configured]`
 
 Add or update PHPUnit feature tests (`tests/Feature/`, extending `Tests\TestCase` with `RefreshDatabase`) for new routes, validation rules, authorization boundaries, and reservation concurrency/state transitions.
