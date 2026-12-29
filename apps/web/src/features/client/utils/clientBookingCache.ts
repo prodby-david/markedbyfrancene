@@ -1,9 +1,11 @@
 import type { QueryClient, QueryKey } from '@tanstack/react-query';
 import { clientQueryKeys } from '../../../api/queryKeys';
-import type { ApiPaginatedResponse } from '../../../shared/types/api.types';
-import type { ClientBooking } from '../../../shared/types/client.types';
+import type {
+  ClientBooking,
+  ClientBookingsPageResponse,
+} from '../../../shared/types/client.types';
 
-type ClientBookingsPageData = ApiPaginatedResponse<ClientBooking>;
+type ClientBookingsPageData = ClientBookingsPageResponse;
 
 export interface OptimisticClientBookingSnapshot {
   listSnapshots: Array<[QueryKey, ClientBookingsPageData | undefined]>;
@@ -36,6 +38,10 @@ export async function applyOptimisticBookingUpdate(
             data: current.data.map((booking) =>
               booking.id === bookingId ? updater(booking) : booking,
             ),
+            priority_booking:
+              current.priority_booking?.id === bookingId
+                ? updater(current.priority_booking)
+                : current.priority_booking,
           }
         : current,
   );

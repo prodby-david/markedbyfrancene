@@ -145,5 +145,5 @@ export function formatManilaClockTime(hhmm: string): string {
 }
 
 export function formatManilaClockRange(start: string, end: string): string {
-  return `${formatManilaClockTime(start)} – ${formatManilaClockTime(end)}`;
+  return `${formatManilaClockTime(start)} - ${formatManilaClockTime(end)}`;
 }

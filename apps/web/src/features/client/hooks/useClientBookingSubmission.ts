@@ -2,7 +2,7 @@ import axios from 'axios';
 import { useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
 import { useNavigate } from 'react-router';
-import { isApiErrorStatus } from '../../../api/errors';
+import { isApiErrorStatus, isExpiredHoldConflict } from '../../../api/errors';
 import { catalogQueryKeys, clientQueryKeys } from '../../../api/queryKeys';
 import {
   notifyApiError,
@@ -104,11 +104,19 @@ export function useClientBookingSubmission(input: {
     payload: { file: File; paymentReference: string },
   ) => {
     const originPath = window.location.pathname;
-    await uploadDepositProofMutation.mutateAsync({
-      bookingId,
-      file: payload.file,
-      paymentReference: payload.paymentReference,
-    });
+    try {
+      await uploadDepositProofMutation.mutateAsync({
+        bookingId,
+        file: payload.file,
+        paymentReference: payload.paymentReference,
+      });
+    } catch (error) {
+      if (isExpiredHoldConflict(error)) {
+        input.onHoldCancelledOrExpired();
+        return;
+      }
+      throw error;
+    }
     await Promise.all([
       import('../pages/ClientBookingDetailPage'),
       waitForToastLead(),
@@ -119,11 +127,19 @@ export function useClientBookingSubmission(input: {
   };
 
   const cancelCheckoutHold = async (bookingId: string) => {
-    await cancelBookingMutation.mutateAsync({
-      bookingId,
-      payload: { reason: 'Cancelled during checkout to pick another slot' },
-    });
-    input.onHoldCancelledOrExpired();
+    try {
+      await cancelBookingMutation.mutateAsync({
+        bookingId,
+        payload: { reason: 'Cancelled during checkout to pick another slot' },
+      });
+      input.onHoldCancelledOrExpired();
+    } catch (error) {
+      if (isExpiredHoldConflict(error)) {
+        input.onHoldCancelledOrExpired();
+        return;
+      }
+      throw error;
+    }
   };
 
   return {

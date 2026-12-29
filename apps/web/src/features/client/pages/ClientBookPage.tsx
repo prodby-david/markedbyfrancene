@@ -52,8 +52,7 @@ function VerifiedBookingWizard() {
                 <strong className="font-semibold">
                   {formatManilaShortDay(builder.calendar.selectedIsoDate)} at{' '}
                   {formatManilaStartTime(builder.selectedSlotUtc)}
-                </strong>{' '}
-                — choose your package and address to continue.
+                </strong>: choose your package and address to continue.
               </span>
             </p>
           </div>

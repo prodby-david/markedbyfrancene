@@ -29,13 +29,11 @@ describe('TextField', () => {
     await user.click(input);
     expect(document.activeElement).toBe(input);
 
-    // Enters error state after typing 1 char
     await user.type(input, 'A');
     expect(screen.getByText('Must be at least 3 chars')).toBeTruthy();
     expect(input.getAttribute('aria-invalid')).toBe('true');
     expect(document.activeElement).toBe(input);
 
-    // Leaves error state after completing >= 3 chars while retaining focus
     await user.type(input, 'na');
     expect(input.getAttribute('aria-invalid')).toBeNull();
     expect(document.activeElement).toBe(input);

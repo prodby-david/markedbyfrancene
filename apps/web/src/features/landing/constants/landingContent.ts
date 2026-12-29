@@ -39,28 +39,28 @@ export const referenceLooks: readonly ReferenceLookCard[] = [
     id: 'look-fresh-natural',
     title: 'Fresh / Natural Makeup',
     description:
-      'A clean, natural-looking glow that enhances your features with a fresh, radiant, and effortless finish.',
+      'A clean, natural look that keeps your skin fresh and light.',
     imageUrl: '/images/natural.avif',
   },
   {
     id: 'look-soft-glam',
     title: 'Soft Glam Makeup',
     description:
-      'A soft, romantic look with blended tones and delicate details for a naturally beautiful finish.',
+      'A soft look with blended tones and light shading for events and photos.',
     imageUrl: '/images/softglam.avif',
   },
   {
     id: 'look-full-glam',
     title: 'Full Glam Makeup',
     description:
-      'A glamorous, polished look with enhanced eyes, defined features, and a flawless finish for special occasions.',
+      'A fuller event look with defined eyes, sculpted features, and long-lasting wear.',
     imageUrl: '/images/fullglam.avif',
   },
   {
     id: 'look-creative',
     title: 'Creative Makeup',
     description:
-      'A bold, artistic look that brings your imagination to life through unique colors, expressive details, and creative techniques.',
+      'A bold look using custom colors, shapes, and details built around your concept.',
     imageUrl: '/images/creative.avif',
   },
 ];
@@ -71,7 +71,7 @@ export const landingFaqs: readonly FaqItem[] = [
     number: '01.',
     question: 'Where are you based?',
     answer:
-      'I am a Taguig–Pasig-based home-service hair and makeup artist. I cater to clients within Metro Manila and selected nearby areas depending on availability and travel arrangements.',
+      'I am a Taguig-Pasig-based home-service hair and makeup artist. I cater to clients within Metro Manila and selected nearby areas depending on availability and travel arrangements.',
   },
   {
     id: 'faq-02',
@@ -85,7 +85,7 @@ export const landingFaqs: readonly FaqItem[] = [
     number: '03.',
     question: 'What areas do you cover?',
     answer:
-      'I am primarily based in the Taguig–Pasig area and accommodate home-service appointments in nearby cities and selected out-of-town locations. Transportation fees may apply depending on the distance and location of your event.',
+      'I am primarily based in the Taguig-Pasig area and accommodate home-service appointments in nearby cities and selected out-of-town locations. Transportation fees may apply depending on the distance and location of your event.',
   },
   {
     id: 'faq-04',
@@ -119,7 +119,7 @@ export const landingFaqs: readonly FaqItem[] = [
     id: 'faq-08',
     number: '08.',
     question: 'What should I prepare before the session?',
-    answer: 'To ensure a smooth and comfortable home-service preparation, I recommend the following:',
+    answer: 'To help your home-service session run on time, please prepare the following:',
     bullets: [
       'Arrive with a clean face, free from makeup.',
       'Strictly do not put any hair oil, conditioner or any oily products to hold your curls or hairstyle',

@@ -160,7 +160,7 @@ export function PortalCalendarGrid({
                   type="button"
                   disabled={!interactive || disabled}
                   aria-pressed={isSelected}
-                  aria-label={`${formatManilaShortDay(cell.isoDate)} — ${statusLabel}`}
+                  aria-label={`${formatManilaShortDay(cell.isoDate)}, ${statusLabel}`}
                   title={statusLabel}
                   onClick={() => onSelectDate(cell.isoDate)}
                   className={cn(

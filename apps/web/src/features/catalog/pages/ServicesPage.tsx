@@ -38,7 +38,7 @@ export function ServicesPage() {
             <div className="h-[460px] w-full overflow-hidden rounded-md bg-sand sm:h-[580px] lg:h-[640px]">
               <img
                 src="/images/2.jpg"
-                alt="Glamorous waves and rose-toned makeup artistry by Marked by Francene"
+                alt="Soft waves and rose-toned makeup by Marked by Francene"
                 loading="lazy"
                 className="h-full w-full object-cover object-top"
               />

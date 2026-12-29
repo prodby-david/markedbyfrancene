@@ -23,7 +23,6 @@ interface BookingAddonItem {
 export interface BookingDepositProof {
   id: string;
   booking_id: string;
-  object_key: string;
   preview_url: string | null;
   mime_type: string;
   file_size_bytes: number;
@@ -38,7 +37,6 @@ export interface BookingDepositProof {
 export interface BookingInspoMedia {
   id: string;
   booking_id: string;
-  object_key: string;
   preview_url: string | null;
   caption: string | null;
   created_at: string;

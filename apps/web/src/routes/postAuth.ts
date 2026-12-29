@@ -11,6 +11,7 @@ const DEFAULT_ADMIN_BOOKINGS_FILTERS = {
   per_page: 25,
 };
 const DEFAULT_CLIENT_BOOKINGS_FILTERS = {
+  status: 'action' as const,
   page: 1,
   per_page: 50,
 };

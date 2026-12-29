@@ -12,7 +12,7 @@ export function BookingCtaSection() {
             <Reveal variant="curtain">
               <PortraitImageFrame
                 src="/images/1.jpg"
-                alt="Special occasion hair and makeup artistry by Marked by Francene"
+                alt="Special occasion hair and makeup by Marked by Francene"
                 containerClassName="bg-cream/10"
               />
             </Reveal>
@@ -20,11 +20,10 @@ export function BookingCtaSection() {
 
           <Reveal delay={0.1} className="lg:col-span-7">
             <h2 className="font-display text-[clamp(2.5rem,4.8vw,4rem)] font-normal italic leading-[1.04] tracking-[-0.02em] text-cream">
-              your special occasion deserves a look you’ll love.
+              your special occasion deserves a look you&apos;ll love.
             </h2>
             <p className="mt-5 max-w-[52ch] text-base font-normal leading-[1.5] text-cream/90">
-              Ready to get glammed up? Let’s plan your hair and makeup look for
-              your next special occasion.
+              Book a home-service hair and makeup session for your next event.
             </p>
 
             <div className="mt-9 grid max-w-lg grid-cols-1 gap-3 sm:grid-cols-2">

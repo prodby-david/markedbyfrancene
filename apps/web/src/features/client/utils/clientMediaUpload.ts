@@ -11,8 +11,6 @@ export async function presignAndUploadFile(
   ) => Promise<PresignUploadResponse>,
 ): Promise<{
   object_key: string;
-  mime_type: string;
-  file_size_bytes: number;
 }> {
   const presign = await requestPresign({
     file_name: file.name,
@@ -22,7 +20,5 @@ export async function presignAndUploadFile(
   await uploadFileToPresignedUrl(presign, file);
   return {
     object_key: presign.object_key,
-    mime_type: file.type,
-    file_size_bytes: file.size,
   };
 }

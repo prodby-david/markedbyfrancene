@@ -10,7 +10,7 @@ export const transportationFeeSteps: readonly TransportationFeeStep[] = [
     number: '01.',
     title: 'Check your fare',
     description:
-      'Open your preferred ride-hailing app and check the estimated one-way fare from Francene’s base (Taguig–Pasig) to your makeup appointment location.',
+      "Open your preferred ride-hailing app and check the estimated one-way fare from Francene's base (Taguig-Pasig) to your makeup appointment location.",
   },
   {
     number: '02.',

@@ -22,6 +22,13 @@ export function isApiErrorStatus(
   );
 }
 
+export function isExpiredHoldConflict(error: unknown): boolean {
+  if (!isApiErrorStatus(error, 409) || !axios.isAxiosError<ApiValidationErrorResponse>(error)) {
+    return false;
+  }
+  return Boolean(error.response?.data?.errors?.hold_expired);
+}
+
 export function getApiFieldErrors<T extends object>(
   error: unknown,
   allowedFields: ReadonlyArray<keyof T>,

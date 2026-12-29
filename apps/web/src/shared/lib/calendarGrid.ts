@@ -6,7 +6,7 @@ import {
 
 export interface YearMonth {
   year: number;
-  month: number; // 0-based (0..11)
+  month: number;
 }
 
 export interface CalendarGridDate {

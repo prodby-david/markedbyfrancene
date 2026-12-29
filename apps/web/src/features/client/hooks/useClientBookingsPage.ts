@@ -3,12 +3,7 @@ import { useSearchParams } from 'react-router';
 import { useAuthUser } from '../../../shared/hooks/useAuthUser';
 import { parseUuid } from '../../../shared/lib/validation';
 import type { ClientBookingStatusBucket } from '../../../shared/types/client.types';
-import {
-  getBookingBucket,
-  getClientFirstName,
-  getPriorityBooking,
-  parseTabParam,
-} from '../utils/clientBookings';
+import { getClientFirstName, parseTabParam } from '../utils/clientBookings';
 import {
   useClientBookingDetailQuery,
   useClientBookingsQuery,
@@ -25,13 +20,16 @@ export function useClientBookingsPage() {
 
   const [page, setPage] = useState(1);
 
+  const activeTab: ClientBookingStatusBucket =
+    parseTabParam(searchParams.get('tab')) ?? 'action';
+
   const {
     data: bookingsPage,
     isLoading: bookingsLoading,
     isFetching: bookingsFetching,
     isError: bookingsError,
     refetch: refetchBookingsQuery,
-  } = useClientBookingsQuery({ page, per_page: 50 });
+  } = useClientBookingsQuery({ status: activeTab, page, per_page: 50 });
 
   const bookings = useMemo(
     () => bookingsPage?.data ?? [],
@@ -39,22 +37,15 @@ export function useClientBookingsPage() {
   );
   const bookingsMeta = bookingsPage?.meta;
 
-  const counts = useMemo<Record<ClientBookingStatusBucket, number>>(() => {
-    const result: Record<ClientBookingStatusBucket, number> = {
-      action: 0,
-      upcoming: 0,
-      past: 0,
-    };
-    for (const booking of bookings) {
-      result[getBookingBucket(booking.status)] += 1;
-    }
-    return result;
-  }, [bookings]);
-
-  const urlTab = parseTabParam(searchParams.get('tab'));
-  const activeTab: ClientBookingStatusBucket =
-    urlTab ??
-    (counts.action > 0 ? 'action' : counts.upcoming > 0 ? 'upcoming' : 'action');
+  const counts = useMemo<Record<ClientBookingStatusBucket, number>>(
+    () =>
+      bookingsMeta?.bucket_counts ?? {
+        action: 0,
+        upcoming: 0,
+        past: 0,
+      },
+    [bookingsMeta?.bucket_counts],
+  );
 
   const activeBookingId = parseUuid(searchParams.get('booking'));
 
@@ -110,25 +101,16 @@ export function useClientBookingsPage() {
     );
   }, [setSearchParams]);
 
-  const priorityBooking = useMemo(
-    () => getPriorityBooking(bookings),
-    [bookings],
-  );
-
-  const filteredBookings = useMemo(
-    () =>
-      bookings.filter(
-        (booking) => getBookingBucket(booking.status) === activeTab,
-      ),
-    [activeTab, bookings],
-  );
+  const priorityBooking = bookingsPage?.priority_booking ?? null;
+  const filteredBookings = bookings;
+  const totalBookingsCount = counts.action + counts.upcoming + counts.past;
 
   const firstName = getClientFirstName(user?.name);
   const isEmailVerified = Boolean(user?.email_verified_at);
   const showOnboardingCard =
     !bookingsLoading &&
     !bookingsError &&
-    bookings.length === 0 &&
+    totalBookingsCount === 0 &&
     !isOnboardingDismissed;
   const showEmailVerificationBanner =
     Boolean(user) && !isEmailVerified && !showOnboardingCard;

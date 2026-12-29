@@ -94,7 +94,7 @@ export function ResetPasswordPage() {
       title="reset password"
       lead="Choose a new password for your Marked by Francene account."
       imageSrc="/images/4.jpg"
-      imageAlt="Creative editorial hair and makeup artistry by Marked by Francene"
+      imageAlt="Creative hair and makeup by Marked by Francene"
       switchPrompt="Back to"
       switchLabel="Sign in"
       switchTo="/login"

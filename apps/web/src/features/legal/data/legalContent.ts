@@ -78,7 +78,7 @@ export const termsDocument: LegalDocumentContent = {
         'Transportation fees are separate from your base makeup service rate and cover round-trip travel to your venue:',
       ],
       bullets: [
-        'Check your fare: Open your preferred ride-hailing app and check the estimated one-way fare from Francene’s base to your makeup appointment location.',
+        'Check your fare: Open your preferred ride-hailing app and check the estimated one-way fare from Francene\'s base to your makeup appointment location.',
         'Calculate the round-trip fee: We multiply your estimated one-way fare by 2 to cover the round trip (for example, ₱300 one-way × 2 = ₱600 round-trip transportation fee).',
         'Enter your estimate at checkout: Share your estimated one-way fare while booking so 50% of the estimated round trip is included in your initial downpayment preview.',
         'Wait for fee confirmation: Francene reviews your venue address and estimate and confirms the official round-trip transportation fee on your booking.',
@@ -90,12 +90,12 @@ export const termsDocument: LegalDocumentContent = {
       title: 'Cancelling or requesting schedule changes',
       paragraphs: [
         'While your booking is awaiting receipt upload or waiting for verification, you can cancel it anytime inside your account.',
-        'Once your booking is confirmed, you can self-cancel online up to 48 hours before your session. Within 48 hours of your session—or anytime you need to request a reschedule—please message Francene directly so she can review your request.',
+        'Once your booking is confirmed, you can self-cancel online up to 48 hours before your session. Within 48 hours of your session, or anytime you need to request a reschedule, please message Francene directly so she can review your request.',
       ],
       bullets: [
         'Your 50% downpayment cannot be refunded if you cancel or miss your session.',
         'Approved reschedules handled by Francene keep your existing booking and deposit intact on your new confirmed slot.',
-        'If Francene ever needs to cancel your confirmed booking, you will receive your full downpayment back—or you may move it to another open date.',
+        'If Francene ever needs to cancel your confirmed booking, you will receive your full downpayment back, or you may move it to another open date.',
       ],
     },
     {
@@ -211,7 +211,7 @@ export const privacyDocument: LegalDocumentContent = {
       number: '05.',
       title: 'Who can see your details',
       paragraphs: [
-        'Your personal details are kept strictly to the people and basic tools needed to run your booking:',
+        'Your personal details are shared only with the people and basic tools needed to run your booking:',
       ],
       bullets: [
         'Francene: Sees your contact details, venue address, booking notes, payment receipts, and look photos so she can prepare for and complete your session.',

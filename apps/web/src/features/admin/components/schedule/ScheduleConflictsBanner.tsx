@@ -33,7 +33,7 @@ export function ScheduleConflictsBanner({
                     Existing bookings protected ({conflicts.length})
                   </h2>
                   <p className="mt-1 text-xs font-normal leading-[1.45] text-espresso">
-                    Schedule updates never silently cancel existing reservations.
+                    Schedule updates do not automatically cancel existing bookings.
                     Contact these clients directly or update their bookings from
                     Bookings:
                   </p>

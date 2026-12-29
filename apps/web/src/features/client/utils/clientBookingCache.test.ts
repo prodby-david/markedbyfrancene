@@ -1,8 +1,10 @@
 import { QueryClient } from '@tanstack/react-query';
 import { describe, expect, it } from 'vitest';
 import { clientQueryKeys } from '../../../api/queryKeys';
-import type { ApiPaginatedResponse } from '../../../shared/types/api.types';
-import type { ClientBooking } from '../../../shared/types/client.types';
+import type {
+  ClientBooking,
+  ClientBookingsPageResponse,
+} from '../../../shared/types/client.types';
 import {
   applyOptimisticBookingUpdate,
   rollbackOptimisticBookingUpdate,
@@ -38,7 +40,7 @@ function makeBooking(overrides: Partial<ClientBooking> = {}): ClientBooking {
 }
 
 describe('clientBookingCache', () => {
-  it('optimistically updates ApiPaginatedResponse entries preserving meta and rolls back cleanly', async () => {
+  it('optimistically updates ApiPaginatedResponse entries preserving meta and rolls back', async () => {
     const queryClient = new QueryClient();
     const booking = makeBooking();
     const otherBooking = makeBooking({
@@ -46,17 +48,23 @@ describe('clientBookingCache', () => {
       reference_code: 'MBF-100002',
     });
 
-    const listKey = clientQueryKeys.bookings({ page: 1, per_page: 50 });
+    const listKey = clientQueryKeys.bookings({
+      status: 'action',
+      page: 1,
+      per_page: 50,
+    });
     const detailKey = clientQueryKeys.bookingDetail(booking.id);
 
-    const paginated: ApiPaginatedResponse<ClientBooking> = {
+    const paginated: ClientBookingsPageResponse = {
       data: [booking, otherBooking],
       meta: {
         current_page: 1,
         last_page: 2,
         per_page: 50,
         total: 52,
+        bucket_counts: { action: 2, upcoming: 10, past: 40 },
       },
+      priority_booking: booking,
     };
 
     queryClient.setQueryData(listKey, paginated);
@@ -73,16 +81,18 @@ describe('clientBookingCache', () => {
     );
 
     const updatedPage =
-      queryClient.getQueryData<ApiPaginatedResponse<ClientBooking>>(listKey);
+      queryClient.getQueryData<ClientBookingsPageResponse>(listKey);
     expect(updatedPage?.meta).toEqual({
       current_page: 1,
       last_page: 2,
       per_page: 50,
       total: 52,
+      bucket_counts: { action: 2, upcoming: 10, past: 40 },
     });
     expect(updatedPage?.data[0].status).toBe('cancelled_by_client');
     expect(updatedPage?.data[0].hold_expires_at).toBeNull();
     expect(updatedPage?.data[1].status).toBe('pending_deposit');
+    expect(updatedPage?.priority_booking?.status).toBe('cancelled_by_client');
 
     const updatedDetail = queryClient.getQueryData<ClientBooking>(detailKey);
     expect(updatedDetail?.status).toBe('cancelled_by_client');
@@ -90,8 +100,9 @@ describe('clientBookingCache', () => {
     rollbackOptimisticBookingUpdate(queryClient, booking.id, snapshot);
 
     const rolledBackPage =
-      queryClient.getQueryData<ApiPaginatedResponse<ClientBooking>>(listKey);
+      queryClient.getQueryData<ClientBookingsPageResponse>(listKey);
     expect(rolledBackPage?.data[0].status).toBe('pending_deposit');
+    expect(rolledBackPage?.priority_booking?.status).toBe('pending_deposit');
     expect(rolledBackPage?.meta.total).toBe(52);
     expect(queryClient.getQueryData<ClientBooking>(detailKey)?.status).toBe(
       'pending_deposit',

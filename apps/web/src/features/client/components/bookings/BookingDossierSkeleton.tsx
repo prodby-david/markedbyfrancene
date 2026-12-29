@@ -7,7 +7,7 @@ export function BookingDossierSkeleton({
   return (
     <div
       aria-busy="true"
-      aria-label="Loading booking dossier"
+      aria-label="Loading booking details"
       className="divide-y divide-border-warm"
     >
       <div className="space-y-3 pb-5">

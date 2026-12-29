@@ -65,13 +65,11 @@ export function HeroSection() {
             className="mt-6 max-w-[54ch] space-y-3.5"
           >
             <p className="text-base font-normal leading-[1.5] text-cream/95 sm:text-lg">
-              Professional hair and makeup services designed to help you feel
-              confident, look your best, and enjoy every special moment.
+              Home-service hair and makeup for events, celebrations, and
+              photoshoots.
             </p>
             <p className="text-base font-normal leading-[1.5] text-cream/90">
-              Whether you’re preparing for an event, celebration, or photoshoot,
-              let’s create a look that complements your style and makes you feel
-              beautiful.
+              Book a look that fits your style and schedule.
             </p>
           </motion.div>
 

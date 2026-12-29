@@ -10,7 +10,7 @@ export function SignUpPage() {
       title="create your account"
       lead="Book appointments, upload your deposit receipt, and track your glam sessions in one place."
       imageSrc="/images/3.jpg"
-      imageAlt="Radiant event hair and makeup artistry by Marked by Francene"
+      imageAlt="Event hair and makeup by Marked by Francene"
       switchPrompt="Already have an account?"
       switchLabel="Sign in"
       switchTo="/login"

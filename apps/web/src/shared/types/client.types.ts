@@ -1,3 +1,4 @@
+import type { ApiPaginatedResponse, PaginationMeta } from './api.types';
 import type { BookingBase } from './booking.types';
 
 export type ClientBookingStatusBucket = 'action' | 'upcoming' | 'past';
@@ -6,6 +7,15 @@ export interface ClientBookingFilters {
   status?: ClientBookingStatusBucket;
   page?: number;
   per_page?: number;
+}
+
+export interface ClientBookingPaginationMeta extends PaginationMeta {
+  bucket_counts: Record<ClientBookingStatusBucket, number>;
+}
+
+export interface ClientBookingsPageResponse
+  extends ApiPaginatedResponse<ClientBooking, ClientBookingPaginationMeta> {
+  priority_booking: ClientBooking | null;
 }
 
 export type ClientBooking = BookingBase;
@@ -38,16 +48,12 @@ export interface PresignUploadResponse {
 
 export interface SubmitDepositProofPayload {
   object_key: string;
-  mime_type: string;
-  file_size_bytes: number;
   payment_reference: string;
   amount_centavos?: number;
 }
 
 export interface AttachInspoPayload {
   object_key: string;
-  mime_type: string;
-  file_size_bytes: number;
   caption: string | null;
 }
 

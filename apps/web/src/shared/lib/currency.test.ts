@@ -16,7 +16,7 @@ describe('currency utilities', () => {
     expect(formatPhpFromCentavos(-5000)).toBe('-₱50');
   });
 
-  it('parses decimal PHP strings strictly within configured max bounds', () => {
+  it('parses decimal PHP strings within configured max bounds', () => {
     expect(parsePesosToCentavos('₱1,800.50')).toBe(180050);
     expect(parsePesosToCentavos('250')).toBe(25000);
     expect(parsePesosToCentavos('0.05')).toBe(5);
@@ -31,7 +31,7 @@ describe('currency utilities', () => {
     );
   });
 
-  it('formats peso inputs and durations cleanly', () => {
+  it('formats peso inputs and durations', () => {
     expect(formatPesoInputFromCentavos(180000)).toBe('1800');
     expect(formatPesoInputFromCentavos(180005)).toBe('1800.05');
     expect(formatDurationMinutes(45)).toBe('45 min');

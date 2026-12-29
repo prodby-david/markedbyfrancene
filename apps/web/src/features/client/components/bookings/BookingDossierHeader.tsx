@@ -80,7 +80,7 @@ export function BookingDossierHeader({
             variant="quiet"
             size="sm"
           >
-            Open dedicated booking page
+            Open booking page
           </PortalButtonLink>
         </div>
       )}

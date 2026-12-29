@@ -50,12 +50,12 @@ describe('postAuth handoff utilities', () => {
     markPostAuthArrival({
       kind: 'login',
       toastTitle: 'Welcome back',
-      toastDescription: 'Signed in cleanly.',
+      toastDescription: 'Signed in.',
     });
     expect(consumePostAuthArrival()).toEqual({
       kind: 'login',
       toastTitle: 'Welcome back',
-      toastDescription: 'Signed in cleanly.',
+      toastDescription: 'Signed in.',
     });
     expect(consumePostAuthArrival()).toBeNull();
   });
@@ -67,7 +67,7 @@ describe('postAuth handoff utilities', () => {
   it('clears prior portal caches and warms admin bookings when navigating as admin', async () => {
     const queryClient = new QueryClient();
     queryClient.setQueryData(
-      clientQueryKeys.bookings({ page: 1, per_page: 50 }),
+      clientQueryKeys.bookings({ status: 'action', page: 1, per_page: 50 }),
       {
         data: ['stale-client'],
       },
@@ -89,7 +89,7 @@ describe('postAuth handoff utilities', () => {
 
     expect(
       queryClient.getQueryData(
-        clientQueryKeys.bookings({ page: 1, per_page: 50 }),
+        clientQueryKeys.bookings({ status: 'action', page: 1, per_page: 50 }),
       ),
     ).toBeUndefined();
     expect(spy).toHaveBeenCalledWith(
@@ -98,6 +98,34 @@ describe('postAuth handoff utilities', () => {
           status: 'all',
           page: 1,
           per_page: 25,
+        }),
+      }),
+    );
+  });
+
+  it('warms active client bookings cache when navigating as client', async () => {
+    const queryClient = new QueryClient();
+    const spy = vi.spyOn(queryClient, 'prefetchQuery');
+
+    await preparePostAuthNavigation(
+      queryClient,
+      {
+        id: 'client-1',
+        name: 'Maria',
+        email: 'maria@example.com',
+        phone: '09181234567',
+        role: 'client',
+        email_verified_at: '2026-12-01T00:00:00Z',
+      },
+      '/bookings',
+    );
+
+    expect(spy).toHaveBeenCalledWith(
+      expect.objectContaining({
+        queryKey: clientQueryKeys.bookings({
+          status: 'action',
+          page: 1,
+          per_page: 50,
         }),
       }),
     );

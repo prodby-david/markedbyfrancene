@@ -15,7 +15,7 @@ describe('validation helpers', () => {
     expect(sanitizeContactNumber('0919 111 2222')).toBe('09191112222');
   });
 
-  it('merges pasted contact numbers cleanly around cursor selections', () => {
+  it('merges pasted contact numbers around cursor selections', () => {
     expect(mergePastedContactNumber('09170000000', '+639181234567', 0, 11)).toBe(
       '09181234567',
     );

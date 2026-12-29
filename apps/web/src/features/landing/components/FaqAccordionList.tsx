@@ -25,7 +25,7 @@ export function FaqAccordionList() {
   return (
     <Reveal className="lg:col-span-7">
       <h2 className="font-display text-[clamp(2.75rem,5.5vw,4.5rem)] font-normal italic leading-[0.98] tracking-[-0.02em] text-espresso">
-        faq’s
+        faq&apos;s
       </h2>
 
       <div className="mt-8 divide-y divide-border-warm border-y border-border-warm">

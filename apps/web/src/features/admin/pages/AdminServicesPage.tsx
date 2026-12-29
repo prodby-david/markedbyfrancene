@@ -164,7 +164,7 @@ export function AdminServicesPage() {
             <PortalEmptyState
               icon={<ClipboardList className="h-4 w-4" aria-hidden="true" />}
               title="No makeup packages yet"
-              description="Add your first package—like Bridal, Debut, or Soft Glam—so clients can browse your rates and book online."
+              description="Add your first package (like Bridal, Debut, or Soft Glam) so clients can browse your rates and book online."
               actionLabel="Add your first service"
               onAction={openCreateService}
             />
@@ -286,9 +286,9 @@ export function AdminServicesPage() {
         }
         description={
           pendingDelete?.kind === 'service'
-            ? `Remove "${pendingDelete.service.name}" from your catalog? Services referenced by existing bookings cannot be deleted—deactivate them instead.`
+            ? `Remove "${pendingDelete.service.name}" from your catalog? Services referenced by existing bookings cannot be deleted. Deactivate them instead.`
             : pendingDelete?.kind === 'addon'
-              ? `Remove "${pendingDelete.addon.name}" from your catalog? Add-ons linked to existing bookings cannot be deleted—disable them instead.`
+              ? `Remove "${pendingDelete.addon.name}" from your catalog? Add-ons linked to existing bookings cannot be deleted. Disable them instead.`
               : undefined
         }
         size="sm"

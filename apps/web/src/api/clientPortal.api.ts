@@ -1,5 +1,5 @@
 import axios from 'axios';
-import type { ApiPaginatedResponse, AuthUser } from '../shared/types/api.types';
+import type { AuthUser } from '../shared/types/api.types';
 import type {
   BookingDepositProof,
   BookingInspoMedia,
@@ -8,6 +8,7 @@ import type {
   AttachInspoPayload,
   ClientBooking,
   ClientBookingFilters,
+  ClientBookingsPageResponse,
   ClientCancelPayload,
   CreateBookingPayload,
   PresignUploadRequest,
@@ -37,15 +38,18 @@ export function resendVerificationEmail(): Promise<void> {
 export function fetchClientBookings(
   filters?: ClientBookingFilters,
   signal?: AbortSignal,
-): Promise<ApiPaginatedResponse<ClientBooking>> {
-  return getApiPaginated<ClientBooking>('/api/bookings', {
+): Promise<ClientBookingsPageResponse> {
+  return getApiPaginated<
+    ClientBooking,
+    ClientBookingsPageResponse['meta']
+  >('/api/bookings', {
     params: {
       status: filters?.status,
       page: filters?.page,
       per_page: filters?.per_page,
     },
     signal,
-  });
+  }) as Promise<ClientBookingsPageResponse>;
 }
 
 export function fetchClientBooking(

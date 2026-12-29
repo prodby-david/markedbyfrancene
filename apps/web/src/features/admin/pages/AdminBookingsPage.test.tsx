@@ -284,7 +284,6 @@ describe('AdminBookingsPage', () => {
       );
     });
 
-    // Optimistic booking update sets status to pending_deposit, yet modal remains mounted until mutation finishes
     expect(screen.getByText('Request receipt re-upload')).toBeTruthy();
     expect(
       (

@@ -59,8 +59,8 @@ export function ClientProfilePage() {
                   <div className="min-w-0">
                     <p className="font-semibold">Email verified</p>
                     <p className="mt-1 font-normal leading-[1.45] text-taupe">
-                      Your account is ready to create reservation holds and
-                      receive confirmation emails.
+                      Your account can create booking holds and receive
+                      confirmation emails.
                     </p>
                   </div>
                 </div>

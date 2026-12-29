@@ -54,7 +54,7 @@ export function ForgotPasswordPage() {
       title="forgot password"
       lead="Enter your account email and we will send a link to choose a new password."
       imageSrc="/images/4.jpg"
-      imageAlt="Creative editorial hair and makeup artistry by Marked by Francene"
+      imageAlt="Creative hair and makeup by Marked by Francene"
       switchPrompt="Remembered your password?"
       switchLabel="Back to sign in"
       switchTo="/login"

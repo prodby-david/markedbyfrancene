@@ -84,7 +84,7 @@ export function BookLocationFareSection({
             hint={
               estimatedRoundTripCentavos !== null &&
               estimatedOneWayFareCentavos !== null
-                ? `Estimated round-trip: ${formatPhpFromCentavos(estimatedRoundTripCentavos)} (${formatPhpFromCentavos(estimatedOneWayFareCentavos)} × 2) — pending artist confirmation.`
+                ? `Estimated round-trip: ${formatPhpFromCentavos(estimatedRoundTripCentavos)} (${formatPhpFromCentavos(estimatedOneWayFareCentavos)} × 2), pending artist confirmation.`
                 : 'Enter your one-way fare to preview the × 2 round-trip estimate.'
             }
           />

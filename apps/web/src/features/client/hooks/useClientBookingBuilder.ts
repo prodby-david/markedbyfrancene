@@ -43,6 +43,7 @@ export function useClientBookingBuilder() {
   } = useServicesQuery();
 
   const { data: bookingsPage } = useClientBookingsQuery({
+    status: 'action',
     page: 1,
     per_page: 50,
   });

@@ -10,7 +10,7 @@ export function SignInPage() {
       title="sign in"
       lead="Welcome back. Sign in to manage your bookings and deposits."
       imageSrc="/images/4.jpg"
-      imageAlt="Creative editorial hair and makeup artistry by Marked by Francene"
+      imageAlt="Creative hair and makeup by Marked by Francene"
       switchPrompt="New here?"
       switchLabel="Create an account"
       switchTo="/register"
